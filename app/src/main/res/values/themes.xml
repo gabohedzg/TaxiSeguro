@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.TaxiSeguro" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/negro_fondo</item>
+        <item name="android:statusBarColor">@color/negro_fondo</item>
+        <item name="android:navigationBarColor">@color/negro_fondo</item>
+        <item name="android:windowSplashScreenBackground">@color/negro_fondo</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/white</item>
+    </style>
+</resources>
