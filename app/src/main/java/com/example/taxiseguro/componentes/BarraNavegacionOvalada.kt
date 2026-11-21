@@ -5,23 +5,28 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.taxiseguro.ui.theme.*
@@ -39,13 +44,19 @@ fun BarraNavegacionOvalada(
     alSeleccionarItem: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Colores dinámicos del tema
+    val colorFondoBarra = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
+    val colorBordeBarra = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
+    val colorTextoNormal = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val colorFondoCapsula = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val colorTextoCapsula = MaterialTheme.colorScheme.onSurface
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Óvalo flotante estilo Uber Dark UI
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -56,10 +67,10 @@ fun BarraNavegacionOvalada(
                     spotColor = AmarilloPrincipal.copy(alpha = 0.25f)
                 )
                 .clip(RoundedCornerShape(50))
-                .background(Color(0xFF16161C).copy(alpha = 0.96f))
+                .background(colorFondoBarra)
                 .border(
                     width = 1.dp,
-                    color = GrisBordeOscuro.copy(alpha = 0.85f),
+                    color = colorBordeBarra,
                     shape = RoundedCornerShape(50)
                 )
                 .padding(horizontal = 6.dp, vertical = 6.dp),
@@ -70,13 +81,13 @@ fun BarraNavegacionOvalada(
                 val seleccionado = item.id == itemSeleccionadoId
 
                 val fondoCapsulaInterna by animateColorAsState(
-                    targetValue = if (seleccionado) Color(0xFF262632) else Color.Transparent,
+                    targetValue = if (seleccionado) colorFondoCapsula else Color.Transparent,
                     animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
                     label = "fondoItemOvalado"
                 )
 
                 val colorIconoYTexto by animateColorAsState(
-                    targetValue = if (seleccionado) AmarilloPrincipal else GrisTexto,
+                    targetValue = if (seleccionado) AmarilloPrincipal else colorTextoNormal,
                     animationSpec = tween(durationMillis = 250),
                     label = "colorTextoOvalado"
                 )
@@ -90,7 +101,7 @@ fun BarraNavegacionOvalada(
                             if (seleccionado) {
                                 Modifier.border(
                                     width = 1.2.dp,
-                                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                                    brush = Brush.linearGradient(
                                         colors = listOf(AmarilloPrincipal, AmarilloSecundario.copy(alpha = 0.45f))
                                     ),
                                     shape = RoundedCornerShape(50)
@@ -116,12 +127,46 @@ fun BarraNavegacionOvalada(
                         fontFamily = Montserrat,
                         fontWeight = if (seleccionado) FontWeight.ExtraBold else FontWeight.Medium,
                         fontSize = 10.sp,
-                        color = if (seleccionado) Blanco else GrisTexto,
+                        color = if (seleccionado) colorTextoCapsula else colorTextoNormal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
+    }
+}
+
+@Preview(name = "Modo Oscuro", showBackground = true, backgroundColor = 0xFF0F0F12)
+@Composable
+fun PreviewBarraOvaladaOscuro() {
+    TaxiSeguroTheme(darkTheme = true) {
+        BarraNavegacionOvalada(
+            items = listOf(
+                ItemBarraOvalada("inicio", "Inicio", Icons.Default.Home),
+                ItemBarraOvalada("opciones", "Opciones", Icons.Default.Menu),
+                ItemBarraOvalada("actividad", "Actividad", Icons.Default.List),
+                ItemBarraOvalada("cuenta", "Cuenta", Icons.Default.Person)
+            ),
+            itemSeleccionadoId = "inicio",
+            alSeleccionarItem = {}
+        )
+    }
+}
+
+@Preview(name = "Modo Claro", showBackground = true, backgroundColor = 0xFFF5F5F5)
+@Composable
+fun PreviewBarraOvaladaClaro() {
+    TaxiSeguroTheme(darkTheme = false) {
+        BarraNavegacionOvalada(
+            items = listOf(
+                ItemBarraOvalada("inicio", "Inicio", Icons.Default.Home),
+                ItemBarraOvalada("opciones", "Opciones", Icons.Default.Menu),
+                ItemBarraOvalada("actividad", "Actividad", Icons.Default.List),
+                ItemBarraOvalada("cuenta", "Cuenta", Icons.Default.Person)
+            ),
+            itemSeleccionadoId = "inicio",
+            alSeleccionarItem = {}
+        )
     }
 }

@@ -36,6 +36,7 @@ import com.example.taxiseguro.componentes.clickConRebote
 import com.example.taxiseguro.componentes.ItemBarraOvalada
 import com.example.taxiseguro.componentes.MapaInteractivoTaxi
 import com.example.taxiseguro.logica.TaxiViewModel
+import com.example.taxiseguro.logica.ThemeMode // <-- IMPORT AGREGADO
 import com.example.taxiseguro.modelos.Conductor
 import com.example.taxiseguro.ui.theme.*
 
@@ -44,7 +45,6 @@ fun PantallaAdmin(
     taxiViewModel: TaxiViewModel,
     alCerrarSesion: () -> Unit
 ) {
-    // 1-Opción A: 4 pestañas en el óvalo inferior (Resumen, Conductores, Finanzas, Reportes)
     val itemsNavegacion = remember {
         listOf(
             ItemBarraOvalada("resumen", "Resumen", Icons.Default.Dashboard),
@@ -59,7 +59,7 @@ fun PantallaAdmin(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NegroFondo)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         AnimatedContent(
             targetState = pestanaActiva,
@@ -68,33 +68,32 @@ fun PantallaAdmin(
             },
             label = "transicionPestanaAdmin"
         ) { tabActual ->
-        when (tabActual) {
-            "resumen" -> {
-                VistaResumenAdmin(
-                    taxiViewModel = taxiViewModel,
-                    alIrAConductores = { pestanaActiva = "conductores" },
-                    alIrAReportes = { pestanaActiva = "reportes" }
-                )
-            }
+            when (tabActual) {
+                "resumen" -> {
+                    VistaResumenAdmin(
+                        taxiViewModel = taxiViewModel,
+                        alIrAConductores = { pestanaActiva = "conductores" },
+                        alIrAReportes = { pestanaActiva = "reportes" }
+                    )
+                }
 
-            "conductores" -> {
-                VistaConductoresAdmin(taxiViewModel = taxiViewModel)
-            }
+                "conductores" -> {
+                    VistaConductoresAdmin(taxiViewModel = taxiViewModel)
+                }
 
-            "finanzas" -> {
-                VistaFinanzasAdmin(taxiViewModel = taxiViewModel)
-            }
+                "finanzas" -> {
+                    VistaFinanzasAdmin(taxiViewModel = taxiViewModel)
+                }
 
-            "reportes" -> {
-                VistaReportesYCuentaAdmin(
-                    taxiViewModel = taxiViewModel,
-                    alCerrarSesion = alCerrarSesion
-                )
+                "reportes" -> {
+                    VistaReportesYCuentaAdmin(
+                        taxiViewModel = taxiViewModel,
+                        alCerrarSesion = alCerrarSesion
+                    )
+                }
             }
         }
-        }
 
-        // Óvalo flotante inferior estilo Uber
         BarraNavegacionOvalada(
             items = itemsNavegacion,
             itemSeleccionadoId = pestanaActiva,
@@ -129,7 +128,6 @@ private fun VistaResumenAdmin(
             .padding(horizontal = 20.dp, vertical = 14.dp)
             .padding(bottom = 95.dp)
     ) {
-        // Cabecera
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -141,7 +139,7 @@ private fun VistaResumenAdmin(
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 21.sp,
-                    color = Blanco
+                    color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
                     text = "Operación en tiempo real • Maravatío, Mich.",
@@ -161,7 +159,7 @@ private fun VistaResumenAdmin(
                 Icon(
                     imageVector = Icons.Default.AdminPanelSettings,
                     contentDescription = null,
-                    tint = NegroFondo,
+                    tint = Color.Black,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -169,7 +167,6 @@ private fun VistaResumenAdmin(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Tarjetas de indicadores clave (KPIs)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -223,18 +220,17 @@ private fun VistaResumenAdmin(
             fontFamily = Montserrat,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 16.sp,
-            color = Blanco
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Mapa en vivo con las unidades activas
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(230.dp)
                 .clip(RoundedCornerShape(22.dp))
-                .border(1.5.dp, GrisBordeOscuro, RoundedCornerShape(22.dp))
+                .border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(22.dp))
         ) {
             val destinoActivo = taxiViewModel.lugaresDisponibles.find {
                 it.nombre == taxiViewModel.viajeActual?.destino
@@ -250,7 +246,7 @@ private fun VistaResumenAdmin(
                     .align(Alignment.TopEnd)
                     .padding(10.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(NegroFondo.copy(alpha = 0.9f))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
                     .border(1.dp, AmarilloPrincipal, RoundedCornerShape(50))
                     .padding(horizontal = 12.dp, vertical = 5.dp)
             ) {
@@ -277,8 +273,8 @@ private fun TarjetaMetricaAdmin(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
-            .background(NegroSuperficie)
-            .border(1.dp, GrisBordeOscuro, RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
             .padding(14.dp)
     ) {
         Row(
@@ -291,7 +287,7 @@ private fun TarjetaMetricaAdmin(
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
-                color = GrisTexto,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
             Icon(
@@ -307,7 +303,7 @@ private fun TarjetaMetricaAdmin(
             fontFamily = Montserrat,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 16.sp,
-            color = Blanco,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -324,7 +320,7 @@ private fun TarjetaMetricaAdmin(
 }
 
 // =============================================================================
-// PESTAÑA 2: GESTIÓN DE CONDUCTORES + ALTA DE NUEVAS UNIDADES (2-OPCIÓN 1)
+// PESTAÑA 2: GESTIÓN DE CONDUCTORES + ALTA DE NUEVAS UNIDADES
 // =============================================================================
 @Composable
 private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
@@ -357,14 +353,14 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 22.sp,
-                    color = Blanco
+                    color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
                     text = "Activa, suspende o registra nuevas unidades",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
-                    color = GrisTexto
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -374,7 +370,7 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AmarilloPrincipal,
-                    contentColor = NegroFondo
+                    contentColor = Color.Black
                 )
             ) {
                 Icon(
@@ -395,14 +391,13 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Formulario desplegable para dar de alta un nuevo conductor (Opción 2-1)
         AnimatedVisibility(visible = mostrarFormularioAlta) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(NegroSuperficie)
+                    .background(MaterialTheme.colorScheme.surface)
                     .border(1.5.dp, AmarilloPrincipal, RoundedCornerShape(18.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -418,34 +413,34 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                 OutlinedTextField(
                     value = nuevoNombre,
                     onValueChange = { nuevoNombre = it },
-                    placeholder = { Text("Nombre completo del chofer", color = GrisTexto) },
+                    placeholder = { Text("Nombre completo del chofer", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Blanco,
-                        unfocusedTextColor = Blanco,
-                        focusedContainerColor = NegroCapsula,
-                        unfocusedContainerColor = NegroCapsula,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                         focusedBorderColor = AmarilloPrincipal,
-                        unfocusedBorderColor = GrisBordeOscuro
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     )
                 )
 
                 OutlinedTextField(
                     value = nuevoModelo,
                     onValueChange = { nuevoModelo = it },
-                    placeholder = { Text("Vehículo (Ej. Nissan Versa Blanco)", color = GrisTexto) },
+                    placeholder = { Text("Vehículo (Ej. Nissan Versa Blanco)", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Blanco,
-                        unfocusedTextColor = Blanco,
-                        focusedContainerColor = NegroCapsula,
-                        unfocusedContainerColor = NegroCapsula,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                         focusedBorderColor = AmarilloPrincipal,
-                        unfocusedBorderColor = GrisBordeOscuro
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     )
                 )
 
@@ -453,33 +448,33 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                     OutlinedTextField(
                         value = nuevasPlacas,
                         onValueChange = { nuevasPlacas = it },
-                        placeholder = { Text("Placas (A-123-BCD)", color = GrisTexto) },
+                        placeholder = { Text("Placas (A-123-BCD)", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Blanco,
-                            unfocusedTextColor = Blanco,
-                            focusedContainerColor = NegroCapsula,
-                            unfocusedContainerColor = NegroCapsula,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                             focusedBorderColor = AmarilloPrincipal,
-                            unfocusedBorderColor = GrisBordeOscuro
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                         )
                     )
                     OutlinedTextField(
                         value = nuevoTelefono,
                         onValueChange = { nuevoTelefono = it },
-                        placeholder = { Text("Teléfono", color = GrisTexto) },
+                        placeholder = { Text("Teléfono", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Blanco,
-                            unfocusedTextColor = Blanco,
-                            focusedContainerColor = NegroCapsula,
-                            unfocusedContainerColor = NegroCapsula,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                             focusedBorderColor = AmarilloPrincipal,
-                            unfocusedBorderColor = GrisBordeOscuro
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                         )
                     )
                 }
@@ -502,7 +497,7 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = AmarilloPrincipal,
-                        contentColor = NegroFondo
+                        contentColor = Color.Black
                     )
                 ) {
                     Text(
@@ -514,7 +509,6 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
             }
         }
 
-        // Lista de conductores registrados
         taxiViewModel.listaConductores.forEach { conductor ->
             Column(
                 modifier = Modifier
@@ -527,7 +521,7 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                         elevacionGlow = 8.dp
                     )
                     .clip(RoundedCornerShape(18.dp))
-                    .background(NegroSuperficie)
+                    .background(MaterialTheme.colorScheme.surface)
                     .padding(16.dp)
             ) {
                 Row(
@@ -541,14 +535,14 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 17.sp,
-                            color = Blanco
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "${conductor.modeloAuto} • Placas: ${conductor.placas}",
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp,
-                            color = GrisTexto
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = "★ ${conductor.calificacion} (${conductor.viajesCompletados} viajes) • Tel: ${conductor.telefono}",
@@ -565,22 +559,21 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                             taxiViewModel.alternarEstadoConductor(conductor.id)
                         },
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = NegroFondo,
+                            checkedThumbColor = Color.Black,
                             checkedTrackColor = AmarilloPrincipal,
-                            uncheckedThumbColor = GrisTexto,
-                            uncheckedTrackColor = NegroCapsula
+                            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
                     )
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Expediente / Observaciones administrativas
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(NegroCapsula)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .clickable {
                             conductorEditandoNota = conductor
                             textoNotaTemp = conductor.observacionesAdmin
@@ -603,7 +596,7 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp,
-                            color = Blanco
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Icon(
@@ -617,11 +610,10 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
         }
     }
 
-    // Modal para editar observación administrativa del conductor
     if (conductorEditandoNota != null) {
         AlertDialog(
             onDismissRequest = { conductorEditandoNota = null },
-            containerColor = NegroSuperficie,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Text(
                     text = "Expediente de ${conductorEditandoNota?.nombre}",
@@ -635,13 +627,13 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                 OutlinedTextField(
                     value = textoNotaTemp,
                     onValueChange = { textoNotaTemp = it },
-                    label = { Text("Observación o seguimiento", color = GrisTexto) },
+                    label = { Text("Observación o seguimiento", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     minLines = 3,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Blanco,
-                        unfocusedTextColor = Blanco,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                         focusedBorderColor = AmarilloPrincipal,
-                        unfocusedBorderColor = GrisBordeOscuro
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     )
                 )
             },
@@ -655,7 +647,7 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = AmarilloPrincipal,
-                        contentColor = NegroFondo
+                        contentColor = Color.Black
                     )
                 ) {
                     Text("Guardar nota", fontFamily = Montserrat, fontWeight = FontWeight.ExtraBold)
@@ -688,19 +680,18 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
             fontFamily = Montserrat,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 21.sp,
-            color = Blanco
+            color = MaterialTheme.colorScheme.onBackground
         )
         Text(
             text = "Corte de ingresos y retención del 10% por viaje",
             fontFamily = Montserrat,
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
-            color = GrisTexto
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        // Tarjeta Dorada del 10% de ganancia de la plataforma
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -719,7 +710,7 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                 .border(
                     width = 1.2.dp,
                     brush = Brush.linearGradient(
-                        colors = listOf(Blanco.copy(alpha = 0.6f), Color.Transparent)
+                        colors = listOf(Color.White.copy(alpha = 0.6f), Color.Transparent)
                     ),
                     shape = RoundedCornerShape(22.dp)
                 )
@@ -730,7 +721,7 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 11.sp,
-                color = NegroFondo
+                color = Color.Black
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -738,7 +729,7 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 34.sp,
-                color = NegroFondo
+                color = Color.Black
             )
             Spacer(modifier = Modifier.height(10.dp))
             Row(
@@ -751,7 +742,7 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.5.sp,
-                    color = NegroFondo,
+                    color = Color.Black,
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier.weight(1f)
@@ -762,7 +753,7 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.5.sp,
-                    color = NegroFondo,
+                    color = Color.Black,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -776,7 +767,7 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
             fontFamily = Montserrat,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 16.sp,
-            color = Blanco
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -786,8 +777,8 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(NegroSuperficie)
-                    .border(1.dp, GrisBordeOscuro, RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
                     .padding(22.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -795,7 +786,7 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                     text = "Aún no hay viajes liquidados en esta sesión.",
                     fontFamily = Montserrat,
                     fontSize = 14.sp,
-                    color = GrisTexto,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
@@ -806,8 +797,8 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                         .fillMaxWidth()
                         .padding(vertical = 6.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(NegroSuperficie)
-                        .border(1.dp, GrisBordeOscuro, RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
                         .padding(16.dp)
                 ) {
                     Row(
@@ -820,7 +811,7 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp,
-                            color = Blanco,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -842,14 +833,14 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.sp,
-                        color = GrisTexto
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = "Unidad: ${viaje.conductorAsignado?.nombre ?: "Asignado"} • Pasajero: ${viaje.correoPasajero}",
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
-                        color = Blanco
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -865,6 +856,9 @@ private fun VistaReportesYCuentaAdmin(
     taxiViewModel: TaxiViewModel,
     alCerrarSesion: () -> Unit
 ) {
+    // NUEVA VARIABLE PARA EL MENÚ DE TEMA
+    var mostrarMenuTema by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -879,14 +873,14 @@ private fun VistaReportesYCuentaAdmin(
             fontFamily = Montserrat,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 22.sp,
-            color = Blanco
+            color = MaterialTheme.colorScheme.onBackground
         )
         Text(
             text = "Incidencias enviadas por los pasajeros desde la app",
             fontFamily = Montserrat,
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
-            color = GrisTexto
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -896,8 +890,8 @@ private fun VistaReportesYCuentaAdmin(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
-                    .background(NegroSuperficie)
-                    .border(1.dp, GrisBordeOscuro, RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -913,13 +907,13 @@ private fun VistaReportesYCuentaAdmin(
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.sp,
-                    color = Blanco
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "Cuando un pasajero envíe un reporte desde su pestaña Cuenta, aparecerá aquí con su folio.",
                     fontFamily = Montserrat,
                     fontSize = 13.sp,
-                    color = GrisTexto,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
@@ -936,7 +930,7 @@ private fun VistaReportesYCuentaAdmin(
                             elevacionGlow = 8.dp
                         )
                         .clip(RoundedCornerShape(16.dp))
-                        .background(NegroSuperficie)
+                        .background(MaterialTheme.colorScheme.surface)
                         .then(
                             if (rep.atendidoPorAdmin) {
                                 Modifier.border(1.2.dp, VerdeExito, RoundedCornerShape(16.dp))
@@ -959,7 +953,7 @@ private fun VistaReportesYCuentaAdmin(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(if (rep.atendidoPorAdmin) VerdeExito else NegroCapsula)
+                                .background(if (rep.atendidoPorAdmin) VerdeExito else MaterialTheme.colorScheme.surfaceVariant)
                                 .clickable { taxiViewModel.marcarReporteComoAtendido(rep.folio) }
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
@@ -968,7 +962,7 @@ private fun VistaReportesYCuentaAdmin(
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 10.sp,
-                                color = if (rep.atendidoPorAdmin) NegroFondo else Blanco
+                                color = if (rep.atendidoPorAdmin) Color.Black else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -978,7 +972,7 @@ private fun VistaReportesYCuentaAdmin(
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp,
-                        color = GrisTexto
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -986,11 +980,93 @@ private fun VistaReportesYCuentaAdmin(
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp,
-                        color = Blanco
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // ---------------- INICIO DEL MENÚ DE TEMA ----------------
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+                    .clickable { mostrarMenuTema = true }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Brightness4,
+                        contentDescription = "Apariencia",
+                        tint = AmarilloPrincipal,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Apariencia",
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = taxiViewModel.themeMode.label,
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            DropdownMenu(
+                expanded = mostrarMenuTema,
+                onDismissRequest = { mostrarMenuTema = false },
+                modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+            ) {
+                ThemeMode.entries.forEach { modo ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = modo.label,
+                                fontFamily = Montserrat,
+                                fontWeight = if (taxiViewModel.themeMode == modo) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = if (taxiViewModel.themeMode == modo) AmarilloPrincipal else MaterialTheme.colorScheme.onSurface
+                            )
+                        },
+                        onClick = {
+                            taxiViewModel.cambiarTema(modo)
+                            mostrarMenuTema = false
+                        },
+                        leadingIcon = {
+                            if (taxiViewModel.themeMode == modo) {
+                                Icon(Icons.Default.Check, contentDescription = null, tint = AmarilloPrincipal)
+                            }
+                        }
+                    )
+                }
+            }
+        }
+        // ---------------- FIN DEL MENÚ DE TEMA ----------------
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -1001,7 +1077,7 @@ private fun VistaReportesYCuentaAdmin(
                 .height(54.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = NegroSuperficie,
+                containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = AmarilloPrincipal
             )
         ) {

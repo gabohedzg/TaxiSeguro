@@ -5,12 +5,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme // <-- IMPORT CORREGIDO
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalTaxi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color // <-- IMPORT AGREGADO
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -56,9 +59,15 @@ fun MapaInteractivoMaravatio(
     enViajeActivo: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val esModoOscuro = isSystemInDarkTheme()
+
+    // Colores extraídos para usarlos dentro del Canvas (que no acepta MaterialTheme directo)
+    val colorContraste = if (esModoOscuro) Color.Black else Color.White
+    val colorFondoEtiquetas = MaterialTheme.colorScheme.surface
+    val colorTextoEtiquetas = MaterialTheme.colorScheme.onSurface
+
     val transicion = rememberInfiniteTransition(label = "mapaAnimacion")
 
-    // Movimiento suave de los taxis en zonas periféricas sin invadir el centro
     val derivaTaxi by transicion.animateFloat(
         initialValue = -0.022f,
         targetValue = 0.022f,
@@ -69,7 +78,6 @@ fun MapaInteractivoMaravatio(
         label = "derivaTaxi"
     )
 
-    // Pulso del pin de ubicación del pasajero
     val pulsoPin by transicion.animateFloat(
         initialValue = 0.3f,
         targetValue = 1f,
@@ -80,7 +88,6 @@ fun MapaInteractivoMaravatio(
         label = "pulsoPin"
     )
 
-    // Animación de la línea de ruta
     val faseGuiones by transicion.animateFloat(
         initialValue = 40f,
         targetValue = 0f,
@@ -94,7 +101,6 @@ fun MapaInteractivoMaravatio(
     val origenX = 0.50f
     val origenY = 0.58f
 
-    // Posiciones periféricas dedicadas para que los taxis no tapen las etiquetas centrales
     val zonasTaxis = listOf(
         Pair(0.20f, 0.28f),
         Pair(0.80f, 0.34f),
@@ -118,7 +124,9 @@ fun MapaInteractivoMaravatio(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(NegroFondo.copy(alpha = 0.16f))
+                .background(
+                    if (esModoOscuro) Color.Black.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.1f)
+                )
         )
 
         // 2. Ruta animada y pines en Canvas
@@ -151,9 +159,10 @@ fun MapaInteractivoMaravatio(
                     )
                 }
 
+                // Usamos colorContraste en lugar de NegroFondo
                 drawPath(
                     path = rutaPath,
-                    color = NegroFondo,
+                    color = colorContraste,
                     style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
                 )
 
@@ -171,7 +180,7 @@ fun MapaInteractivoMaravatio(
                 )
 
                 drawCircle(
-                    color = NegroFondo,
+                    color = colorContraste,
                     radius = 9.dp.toPx(),
                     center = puntoDestino
                 )
@@ -183,7 +192,7 @@ fun MapaInteractivoMaravatio(
             }
 
             drawCircle(
-                color = NegroFondo,
+                color = colorContraste,
                 radius = 9.dp.toPx(),
                 center = puntoOrigen
             )
@@ -194,7 +203,7 @@ fun MapaInteractivoMaravatio(
             )
         }
 
-        // 3. Taxis compactos distribuidos en las esquinas (zIndex menor que las etiquetas)
+        // 3. Taxis compactos distribuidos en las esquinas
         conductoresActivos.filter { it.activo }.forEachIndexed { index, conductor ->
             val zonaBase = zonasTaxis[index % zonasTaxis.size]
             val direccion = if (index % 2 == 0) 1f else -1f
@@ -211,7 +220,7 @@ fun MapaInteractivoMaravatio(
                     .size(34.dp)
                     .shadow(6.dp, CircleShape)
                     .clip(CircleShape)
-                    .background(NegroFondo)
+                    .background(colorFondoEtiquetas) // <-- Adaptable al tema
                     .border(1.8.dp, AmarilloPrincipal, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -224,7 +233,7 @@ fun MapaInteractivoMaravatio(
             }
         }
 
-        // 4. Etiqueta compacta de ubicación actual (Siempre arriba con zIndex = 2f)
+        // 4. Etiqueta compacta de ubicación actual
         Row(
             modifier = Modifier
                 .zIndex(2f)
@@ -234,7 +243,7 @@ fun MapaInteractivoMaravatio(
                 )
                 .shadow(6.dp, RoundedCornerShape(50))
                 .clip(RoundedCornerShape(50))
-                .background(NegroFondo.copy(alpha = 0.94f))
+                .background(colorFondoEtiquetas.copy(alpha = 0.94f)) // <-- Adaptable
                 .border(1.2.dp, AmarilloPrincipal, RoundedCornerShape(50))
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -251,12 +260,12 @@ fun MapaInteractivoMaravatio(
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
-                color = Blanco,
+                color = colorTextoEtiquetas, // <-- Adaptable
                 maxLines = 1
             )
         }
 
-        // 5. Etiqueta compacta del destino seleccionado (Siempre arriba con zIndex = 2f)
+        // 5. Etiqueta compacta del destino seleccionado
         destinoSeleccionado?.let { destino ->
             Box(
                 modifier = Modifier
@@ -268,7 +277,7 @@ fun MapaInteractivoMaravatio(
                     .shadow(6.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50))
                     .background(AmarilloPrincipal)
-                    .border(1.dp, NegroFondo, RoundedCornerShape(50))
+                    .border(1.dp, colorContraste, RoundedCornerShape(50))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
@@ -276,7 +285,7 @@ fun MapaInteractivoMaravatio(
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 10.sp,
-                    color = NegroFondo,
+                    color = Color.Black, // El texto va sobre amarillo, siempre debe ser negro
                     maxLines = 1
                 )
             }

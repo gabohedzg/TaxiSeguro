@@ -60,7 +60,6 @@ enum class RolUsuario(val titulo: String, val subtitulo: String, val icono: Imag
     ADMIN("Admin", "Gestión y control", Icons.Default.AdminPanelSettings)
 }
 
-// Modelo para la onda expansiva tipo gota al tocar la pantalla (Opción 2)
 private class OndaToque(
     val centro: Offset,
     val progreso: Animatable<Float, AnimationVector1D> = Animatable(0f)
@@ -83,9 +82,6 @@ fun PantallaAcceso(
 
     val correoValido = correo.contains("@") && correo.contains(".")
 
-    // =========================================================================
-    // 1. ANIMACIÓN DEL LOGO: ANILLO DE CARGA CIRCULAR NEÓN EN MOVIMIENTO (OPCIÓN 2)
-    // =========================================================================
     val transicionInfinita = rememberInfiniteTransition(label = "animacionLogoNeon")
 
     val anguloRotacionNeon by transicionInfinita.animateFloat(
@@ -118,16 +114,16 @@ fun PantallaAcceso(
         label = "pulsoResplandorNeon"
     )
 
-    // =========================================================================
-    // 2. SISTEMA DE ONDA EXPANSIVA TIPO GOTA AL TOCAR LA PANTALLA (OPCIÓN 2)
-    // =========================================================================
     val ondasActivas = remember { mutableStateListOf<OndaToque>() }
     val coroutineScope = rememberCoroutineScope()
+
+    // Color de la pista del anillo del logo, adaptado al tema
+    val colorPistaAnillo = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NegroFondo)
+            .background(MaterialTheme.colorScheme.background) // Fondo adaptable
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -151,7 +147,6 @@ fun PantallaAcceso(
                 }
             }
     ) {
-        // Resplandor superior ambiental
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -177,7 +172,6 @@ fun PantallaAcceso(
         ) {
             Spacer(modifier = Modifier.height(6.dp))
 
-            // CONTENEDOR DEL LOGO CON ANILLO CIRCULAR NEÓN GIRATORIO
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(196.dp)
@@ -192,14 +186,12 @@ fun PantallaAcceso(
                     )
                     val tamanoArco = androidx.compose.ui.geometry.Size(diametro, diametro)
 
-                    // Pista circular oscura sutil
                     drawCircle(
-                        color = GrisBordeOscuro.copy(alpha = 0.45f),
+                        color = colorPistaAnillo,
                         radius = radioAnillo,
                         style = Stroke(width = grosorBase)
                     )
 
-                    // Halo exterior difuminado tipo neón
                     drawArc(
                         color = AmarilloPrincipal.copy(alpha = 0.25f * pulsoResplandorNeon),
                         startAngle = anguloRotacionNeon,
@@ -210,7 +202,6 @@ fun PantallaAcceso(
                         style = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round)
                     )
 
-                    // Arco principal neón dorado con degradado
                     drawArc(
                         brush = Brush.sweepGradient(
                             colors = listOf(
@@ -228,7 +219,6 @@ fun PantallaAcceso(
                         style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
                     )
 
-                    // Contra-arco interior fino que gira en sentido inverso
                     val radioInterno = radioAnillo - 9.dp.toPx()
                     val diametroInterno = radioInterno * 2f
                     drawArc(
@@ -277,7 +267,7 @@ fun PantallaAcceso(
                             spotColor = AmarilloPrincipal
                         )
                         .clip(CircleShape)
-                        .background(Blanco)
+                        .background(Color.White) // El fondo del logo siempre blanco
                         .border(
                             width = 2.5.dp,
                             brush = Brush.linearGradient(
@@ -299,14 +289,13 @@ fun PantallaAcceso(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Títulos grandes alineados a la izquierda
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = if (modoRegistro) "Crear cuenta" else "Inicio de sesión",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 26.sp,
-                    color = Blanco
+                    color = MaterialTheme.colorScheme.onBackground // Adaptable
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -320,22 +309,19 @@ fun PantallaAcceso(
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,
-                    color = GrisTexto
+                    color = MaterialTheme.colorScheme.onSurfaceVariant // Adaptable
                 )
             }
 
-
-
             Spacer(modifier = Modifier.height(22.dp))
 
-            // Campo Nombre (Solo visible si está en modo Crear Cuenta)
             if (modoRegistro) {
                 Text(
                     text = "Nombre completo",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = Blanco,
+                    color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.align(Alignment.Start)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -349,7 +335,7 @@ fun PantallaAcceso(
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
-                        color = Blanco
+                        color = MaterialTheme.colorScheme.onSurface
                     ),
                     placeholder = {
                         Text(
@@ -357,32 +343,31 @@ fun PantallaAcceso(
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Medium,
                             fontSize = 14.sp,
-                            color = GrisTexto
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Blanco,
-                        unfocusedTextColor = Blanco,
-                        focusedContainerColor = NegroSuperficie,
-                        unfocusedContainerColor = NegroSuperficie,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                         focusedBorderColor = AmarilloPrincipal,
-                        unfocusedBorderColor = GrisBordeOscuro,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                         cursorColor = AmarilloPrincipal
                     )
                 )
                 Spacer(modifier = Modifier.height(18.dp))
             }
 
-            // Campo Correo electrónico
             Text(
                 text = "Correo electrónico",
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
-                color = Blanco,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.align(Alignment.Start)
             )
 
@@ -398,7 +383,7 @@ fun PantallaAcceso(
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
-                    color = Blanco
+                    color = MaterialTheme.colorScheme.onSurface
                 ),
                 placeholder = {
                     Text(
@@ -406,7 +391,7 @@ fun PantallaAcceso(
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Medium,
                         fontSize = 14.sp,
-                        color = GrisTexto
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 trailingIcon = {
@@ -424,25 +409,24 @@ fun PantallaAcceso(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Blanco,
-                    unfocusedTextColor = Blanco,
-                    focusedContainerColor = NegroSuperficie,
-                    unfocusedContainerColor = NegroSuperficie,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     focusedBorderColor = AmarilloPrincipal,
-                    unfocusedBorderColor = if (correoValido) AmarilloPrincipal else GrisBordeOscuro,
+                    unfocusedBorderColor = if (correoValido) AmarilloPrincipal else MaterialTheme.colorScheme.outlineVariant,
                     cursorColor = AmarilloPrincipal
                 )
             )
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Campo Contraseña
             Text(
                 text = "Contraseña",
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
-                color = Blanco,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.align(Alignment.Start)
             )
 
@@ -458,7 +442,7 @@ fun PantallaAcceso(
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
-                    color = Blanco
+                    color = MaterialTheme.colorScheme.onSurface
                 ),
                 placeholder = {
                     Text(
@@ -466,7 +450,7 @@ fun PantallaAcceso(
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Medium,
                         fontSize = 14.sp,
-                        color = GrisTexto
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 visualTransformation = if (mostrarContrasena) VisualTransformation.None else PasswordVisualTransformation(),
@@ -484,17 +468,16 @@ fun PantallaAcceso(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Blanco,
-                    unfocusedTextColor = Blanco,
-                    focusedContainerColor = NegroSuperficie,
-                    unfocusedContainerColor = NegroSuperficie,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     focusedBorderColor = AmarilloPrincipal,
-                    unfocusedBorderColor = GrisBordeOscuro,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                     cursorColor = AmarilloPrincipal
                 )
             )
 
-            // Indicador interactivo para probar cuentas de acceso rápido por correo
             if (!modoRegistro) {
                 Spacer(modifier = Modifier.height(12.dp))
                 val cuentasRapidas = listOf(
@@ -506,8 +489,8 @@ fun PantallaAcceso(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(NegroSuperficie)
-                        .border(1.dp, GrisBordeOscuro, RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
                         .clickConRebote(escalaPresionado = 0.97f) {
                             val actualIdx = cuentasRapidas.indexOfFirst {
                                 it.correo.equals(correo.trim(), ignoreCase = true)
@@ -533,7 +516,7 @@ fun PantallaAcceso(
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp,
-                        color = GrisClaro,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, // Corregido GrisClaro
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -553,7 +536,6 @@ fun PantallaAcceso(
 
             Spacer(modifier = Modifier.height(26.dp))
 
-            // Botón Principal Amarillo (reconoce automáticamente el rol por el correo)
             Button(
                 onClick = {
                     if (correo.isBlank() || contrasena.isBlank()) {
@@ -612,7 +594,7 @@ fun PantallaAcceso(
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 14.sp,
-                        color = NegroFondo,
+                        color = Color.Black, // Siempre negro sobre el botón amarillo
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -621,7 +603,6 @@ fun PantallaAcceso(
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            // Enlace inferior
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -645,7 +626,7 @@ fun PantallaAcceso(
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,
-                    color = GrisClaro
+                    color = MaterialTheme.colorScheme.onSurfaceVariant // Corregido GrisClaro
                 )
                 Text(
                     text = if (modoRegistro) "Inicia sesión" else "Regístrate",
@@ -657,14 +638,13 @@ fun PantallaAcceso(
             }
         }
 
-        // CAPA DE ONDA DE LUZ EXPANSIVA TIPO GOTA (OPCIÓN 2)
+        // Capa de ondas (se mantiene igual)
         Canvas(modifier = Modifier.fillMaxSize()) {
             ondasActivas.forEach { onda ->
                 val p = onda.progreso.value
                 val opacidad = (1f - p).coerceIn(0f, 1f)
                 val radioPrincipal = 6.dp.toPx() + 58.dp.toPx() * p
 
-                // Halo interior difuminado que acompaña a la gota
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -679,7 +659,6 @@ fun PantallaAcceso(
                     radius = radioPrincipal
                 )
 
-                // Anillo exterior principal dorado que se expande y adelgaza
                 drawCircle(
                     color = AmarilloPrincipal.copy(alpha = opacidad * 0.9f),
                     radius = radioPrincipal,
@@ -687,7 +666,6 @@ fun PantallaAcceso(
                     style = Stroke(width = (3.2f * (1f - p * 0.6f)).dp.toPx())
                 )
 
-                // Segundo anillo interior concéntrico (efecto doble onda de agua)
                 val pSecundario = ((p - 0.15f) / 0.85f).coerceIn(0f, 1f)
                 if (p > 0.15f) {
                     val opacidadSec = (1f - pSecundario).coerceIn(0f, 1f)
@@ -700,11 +678,10 @@ fun PantallaAcceso(
                     )
                 }
 
-                // Punto luminoso central al inicio del toque
                 if (p < 0.45f) {
                     val opacidadCentro = (1f - (p / 0.45f)).coerceIn(0f, 1f)
                     drawCircle(
-                        color = Blanco.copy(alpha = opacidadCentro * 0.85f),
+                        color = Color.White.copy(alpha = opacidadCentro * 0.85f),
                         radius = (6f * opacidadCentro).dp.toPx(),
                         center = onda.centro
                     )

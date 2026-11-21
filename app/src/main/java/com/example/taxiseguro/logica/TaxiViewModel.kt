@@ -11,8 +11,28 @@ import com.example.taxiseguro.pantallas.acceso.RolUsuario
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
+// El enum SÍ va afuera de la clase
+enum class ThemeMode(val label: String) {
+    SYSTEM("Predeterminado del sistema"),
+    LIGHT("Modo Claro"),
+    DARK("Modo Oscuro")
+}
+
 class TaxiViewModel : ViewModel() {
 
+    // =========================================================================
+    // VARIABLES PARA EL TEMA (AQUÍ ADENTRO SÍ FUNCIONAN)
+    // =========================================================================
+    var themeMode by mutableStateOf(ThemeMode.SYSTEM)
+        private set
+
+    fun cambiarTema(nuevoModo: ThemeMode) {
+        themeMode = nuevoModo
+    }
+
+    // =========================================================================
+    // RESTO DE TU LÓGICA
+    // =========================================================================
     fun registrarNuevoConductor(
         nombre: String,
         modeloAuto: String,
@@ -64,6 +84,7 @@ class TaxiViewModel : ViewModel() {
             rol = RolUsuario.ADMIN
         )
     )
+
     // Lugares favoritos y configuración de cuenta del pasajero (Opción A)
     var direccionCasa by mutableStateOf("Av. Leona Vicario #142, Centro")
         private set
@@ -386,6 +407,7 @@ class TaxiViewModel : ViewModel() {
             estado = EstadoViaje.ACEPTADO
         )
     }
+
     fun rechazarViajeActual() {
         viajeActual = null
     }

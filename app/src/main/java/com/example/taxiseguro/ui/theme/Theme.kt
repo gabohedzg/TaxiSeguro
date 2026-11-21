@@ -6,36 +6,30 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-private val EsquemaOscuro = darkColorScheme(
+// Paleta Oscura
+private val DarkColorScheme = darkColorScheme(
     primary = AmarilloPrincipal,
-    onPrimary = NegroFondo,
-    secondary = AmarilloSecundario,
-    onSecondary = NegroFondo,
     background = NegroFondo,
-    onBackground = Blanco,
     surface = NegroSuperficie,
-    onSurface = Blanco,
-    outline = GrisBordeOscuro
+    onBackground = Blanco,
+    onSurface = Blanco
 )
 
-private val EsquemaClaro = lightColorScheme(
-    primary = NegroFondo,
-    onPrimary = AmarilloPrincipal,
-    secondary = AmarilloPrincipal,
-    onSecondary = NegroFondo,
-    background = GrisClaro,
-    onBackground = NegroFondo,
-    surface = Blanco,
-    onSurface = NegroFondo,
-    outline = GrisBordeClaro
+// Paleta Clara
+private val LightColorScheme = lightColorScheme(
+    primary = AmarilloPrincipal, // El amarillo se mantiene
+    background = FondoClaro,
+    surface = SuperficieClara,
+    onBackground = TextoOscuro,
+    onSurface = TextoOscuro
 )
 
 @Composable
 fun TaxiSeguroTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = isSystemInDarkTheme(), // Detecta el modo del celular automáticamente
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) EsquemaOscuro else EsquemaClaro
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,
