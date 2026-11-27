@@ -17,9 +17,27 @@ enum class ThemeMode(val label: String) {
     LIGHT("Modo Claro"),
     DARK("Modo Oscuro")
 }
-
+enum class AppLanguage {
+    ESPANOL,
+    ENGLISH
+}
 class TaxiViewModel : ViewModel() {
+    // Variables para el idioma
+    var idiomaActual by mutableStateOf(AppLanguage.ESPANOL)
+        private set
 
+    fun cambiarIdioma() {
+        idiomaActual = if (idiomaActual == AppLanguage.ESPANOL) AppLanguage.ENGLISH else AppLanguage.ESPANOL
+    }
+
+    // Función mágica que traduce los textos
+    fun tr(textoEspanol: String): String {
+        return if (idiomaActual == AppLanguage.ENGLISH) {
+            diccionarioIngles[textoEspanol] ?: textoEspanol
+        } else {
+            textoEspanol
+        }
+    }
     // =========================================================================
     // VARIABLES PARA EL TEMA (AQUÍ ADENTRO SÍ FUNCIONAN)
     // =========================================================================

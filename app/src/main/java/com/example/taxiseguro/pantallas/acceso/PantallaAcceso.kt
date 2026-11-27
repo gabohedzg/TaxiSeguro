@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.taxiseguro.R
 import com.example.taxiseguro.componentes.clickConRebote
+import com.example.taxiseguro.logica.AppLanguage
 import com.example.taxiseguro.logica.TaxiViewModel
 import com.example.taxiseguro.ui.theme.*
 import kotlinx.coroutines.launch
@@ -117,13 +118,12 @@ fun PantallaAcceso(
     val ondasActivas = remember { mutableStateListOf<OndaToque>() }
     val coroutineScope = rememberCoroutineScope()
 
-    // Color de la pista del anillo del logo, adaptado al tema
     val colorPistaAnillo = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background) // Fondo adaptable
+            .background(MaterialTheme.colorScheme.background)
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -170,6 +170,27 @@ fun PantallaAcceso(
                 .padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+
+            // --- BOTÓN DE IDIOMA ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Text(
+                    text = if (taxiViewModel.idiomaActual == AppLanguage.ESPANOL) "EN" else "ES",
+                    fontFamily = Montserrat,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    color = AmarilloPrincipal,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, AmarilloPrincipal, RoundedCornerShape(50))
+                        .clickable { taxiViewModel.cambiarIdioma() }
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                )
+            }
+
             Spacer(modifier = Modifier.height(6.dp))
 
             Box(
@@ -267,7 +288,7 @@ fun PantallaAcceso(
                             spotColor = AmarilloPrincipal
                         )
                         .clip(CircleShape)
-                        .background(Color.White) // El fondo del logo siempre blanco
+                        .background(Color.White)
                         .border(
                             width = 2.5.dp,
                             brush = Brush.linearGradient(
@@ -291,25 +312,25 @@ fun PantallaAcceso(
 
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = if (modoRegistro) "Crear cuenta" else "Inicio de sesión",
+                    text = if (modoRegistro) taxiViewModel.tr("Crear cuenta") else taxiViewModel.tr("Inicio de sesión"),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 26.sp,
-                    color = MaterialTheme.colorScheme.onBackground // Adaptable
+                    color = MaterialTheme.colorScheme.onBackground
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
                     text = if (modoRegistro) {
-                        "Regístrate para viajar seguro en Maravatío"
+                        taxiViewModel.tr("Regístrate para viajar seguro en Maravatío")
                     } else {
-                        "Ingresa con tu cuenta de Taxi Seguro"
+                        taxiViewModel.tr("Ingresa con tu cuenta de Taxi Seguro")
                     },
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant // Adaptable
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -317,7 +338,7 @@ fun PantallaAcceso(
 
             if (modoRegistro) {
                 Text(
-                    text = "Nombre completo",
+                    text = taxiViewModel.tr("Nombre completo"),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
@@ -363,7 +384,7 @@ fun PantallaAcceso(
             }
 
             Text(
-                text = "Correo electrónico",
+                text = taxiViewModel.tr("Correo electrónico"),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
@@ -422,7 +443,7 @@ fun PantallaAcceso(
             Spacer(modifier = Modifier.height(18.dp))
 
             Text(
-                text = "Contraseña",
+                text = taxiViewModel.tr("Contraseña"),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
@@ -446,7 +467,7 @@ fun PantallaAcceso(
                 ),
                 placeholder = {
                     Text(
-                        text = "Introduce tu contraseña",
+                        text = taxiViewModel.tr("Introduce tu contraseña"),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Medium,
                         fontSize = 14.sp,
@@ -512,11 +533,11 @@ fun PantallaAcceso(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "Toca para alternar correo de prueba: ${correo.ifBlank { cuentasRapidas.first().correo }}",
+                        text = taxiViewModel.tr("Toca para alternar correo de prueba: ") + correo.ifBlank { cuentasRapidas.first().correo },
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, // Corregido GrisClaro
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -539,7 +560,7 @@ fun PantallaAcceso(
             Button(
                 onClick = {
                     if (correo.isBlank() || contrasena.isBlank()) {
-                        mensajeError = "Completa tu correo y contraseña para continuar."
+                        mensajeError = taxiViewModel.tr("Completa tu correo y contraseña para continuar.")
                         return@Button
                     }
                     if (modoRegistro) {
@@ -552,7 +573,7 @@ fun PantallaAcceso(
                             rolSeleccionado = rolRegistrado
                             alIniciarSesionExitoso(rolRegistrado)
                         } else {
-                            mensajeError = "Este correo ya está registrado."
+                            mensajeError = taxiViewModel.tr("Este correo ya está registrado.")
                         }
                     } else {
                         val rolDetectado = taxiViewModel.autenticarPorCorreo(
@@ -563,7 +584,7 @@ fun PantallaAcceso(
                             rolSeleccionado = rolDetectado
                             alIniciarSesionExitoso(rolDetectado)
                         } else {
-                            mensajeError = "Correo o contraseña incorrectos."
+                            mensajeError = taxiViewModel.tr("Correo o contraseña incorrectos.")
                         }
                     }
                 },
@@ -587,14 +608,14 @@ fun PantallaAcceso(
                 ) {
                     Text(
                         text = if (modoRegistro) {
-                            "Crear cuenta"
+                            taxiViewModel.tr("Crear cuenta")
                         } else {
-                            "Iniciar sesión"
+                            taxiViewModel.tr("Iniciar sesión")
                         },
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 14.sp,
-                        color = Color.Black, // Siempre negro sobre el botón amarillo
+                        color = Color.Black,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -622,14 +643,14 @@ fun PantallaAcceso(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = if (modoRegistro) "¿Ya tienes cuenta? " else "¿No tienes cuenta? ",
+                    text = if (modoRegistro) taxiViewModel.tr("¿Ya tienes cuenta? ") else taxiViewModel.tr("¿No tienes cuenta? "),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant // Corregido GrisClaro
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = if (modoRegistro) "Inicia sesión" else "Regístrate",
+                    text = if (modoRegistro) taxiViewModel.tr("Inicia sesión") else taxiViewModel.tr("Regístrate"),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 14.sp,
@@ -638,7 +659,6 @@ fun PantallaAcceso(
             }
         }
 
-        // Capa de ondas (se mantiene igual)
         Canvas(modifier = Modifier.fillMaxSize()) {
             ondasActivas.forEach { onda ->
                 val p = onda.progreso.value
