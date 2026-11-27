@@ -22,9 +22,7 @@ import com.example.taxiseguro.ui.theme.AmarilloPrincipal
 import com.example.taxiseguro.ui.theme.AmarilloSecundario
 import com.example.taxiseguro.ui.theme.GrisBordeOscuro
 
-/**
- * Punto 1: Microinteracción táctil con efecto de compresión elástica al presionar.
- */
+//Efecto al presionar la pantalla
 fun Modifier.clickConRebote(
     escalaPresionado: Float = 0.96f,
     habilitado: Boolean = true,

@@ -11,7 +11,7 @@ import com.example.taxiseguro.pantallas.acceso.RolUsuario
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-// El enum SÍ va afuera de la clase
+
 enum class ThemeMode(val label: String) {
     SYSTEM("Predeterminado del sistema"),
     LIGHT("Modo Claro"),
@@ -30,7 +30,7 @@ class TaxiViewModel : ViewModel() {
         idiomaActual = if (idiomaActual == AppLanguage.ESPANOL) AppLanguage.ENGLISH else AppLanguage.ESPANOL
     }
 
-    // Función mágica que traduce los textos
+    // Función que traduce los textos
     fun tr(textoEspanol: String): String {
         return if (idiomaActual == AppLanguage.ENGLISH) {
             diccionarioIngles[textoEspanol] ?: textoEspanol
@@ -38,9 +38,7 @@ class TaxiViewModel : ViewModel() {
             textoEspanol
         }
     }
-    // =========================================================================
-    // VARIABLES PARA EL TEMA (AQUÍ ADENTRO SÍ FUNCIONAN)
-    // =========================================================================
+//Variables para el tema
     var themeMode by mutableStateOf(ThemeMode.SYSTEM)
         private set
 
@@ -48,9 +46,7 @@ class TaxiViewModel : ViewModel() {
         themeMode = nuevoModo
     }
 
-    // =========================================================================
-    // RESTO DE TU LÓGICA
-    // =========================================================================
+   //Logica de la app
     fun registrarNuevoConductor(
         nombre: String,
         modeloAuto: String,
@@ -103,7 +99,7 @@ class TaxiViewModel : ViewModel() {
         )
     )
 
-    // Lugares favoritos y configuración de cuenta del pasajero (Opción A)
+    // Lugares favoritos y configuración de cuenta del pasajero
     var direccionCasa by mutableStateOf("Av. Leona Vicario #142, Centro")
         private set
     var direccionTrabajo by mutableStateOf("Instituto Tecnológico (ITSCH / Oficina)")
@@ -141,9 +137,7 @@ class TaxiViewModel : ViewModel() {
     var rolActual by mutableStateOf(RolUsuario.PASAJERO)
         private set
 
-    // =========================================================================
-    // BILLETERA: SALDO TAXI CASH Y TARJETAS GUARDADAS (OPCIÓN 1-A)
-    // =========================================================================
+ //Billetera
     var saldoTaxiCash by mutableDoubleStateOf(180.0)
         private set
 
@@ -209,9 +203,7 @@ class TaxiViewModel : ViewModel() {
         }
     }
 
-    // =========================================================================
-    // REPORTES DE PROBLEMAS CONECTADOS CON EL ADMIN (OPCIÓN 2-1)
-    // =========================================================================
+//Reportes de problemas para el admin
     val listaReportes = mutableStateListOf<ReporteProblema>()
 
     fun enviarReporteProblema(
@@ -241,9 +233,7 @@ class TaxiViewModel : ViewModel() {
         return nuevoReporte
     }
 
-    // =========================================================================
-    // AUTENTICACIÓN Y VIAJES
-    // =========================================================================
+    //Autenticacion y viajes
     fun detectarRolPorCorreo(correo: String): RolUsuario {
         val limpio = correo.trim().lowercase()
         val registrada = cuentasRegistradas.find { it.correo.equals(limpio, ignoreCase = true) }

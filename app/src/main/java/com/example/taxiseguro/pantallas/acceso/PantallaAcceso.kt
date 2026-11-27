@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -171,24 +172,27 @@ fun PantallaAcceso(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            // --- BOTÓN DE IDIOMA ---
+            // Boton de Idioma circular con mundito
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                Text(
-                    text = if (taxiViewModel.idiomaActual == AppLanguage.ESPANOL) "EN" else "ES",
-                    fontFamily = Montserrat,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp,
-                    color = AmarilloPrincipal,
+                Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .size(44.dp)
+                        .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surface)
-                        .border(1.dp, AmarilloPrincipal, RoundedCornerShape(50))
-                        .clickable { taxiViewModel.cambiarIdioma() }
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                )
+                        .border(1.2.dp, AmarilloPrincipal, CircleShape)
+                        .clickable { taxiViewModel.cambiarIdioma() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Language,
+                        contentDescription = "Idioma",
+                        tint = AmarilloPrincipal,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -360,7 +364,7 @@ fun PantallaAcceso(
                     ),
                     placeholder = {
                         Text(
-                            text = "Ej. Omar Soto",
+                            text = taxiViewModel.tr("Ej. Omar Soto"),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Medium,
                             fontSize = 14.sp,

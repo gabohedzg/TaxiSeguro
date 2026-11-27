@@ -25,7 +25,7 @@ import com.example.taxiseguro.modelos.Conductor
 import com.example.taxiseguro.modelos.LugarMaravatio
 import com.example.taxiseguro.ui.theme.AmarilloPrincipal
 
-// Coordenadas reales de Maravatío, Michoacán
+// Coordenadas Maravas
 private val CENTRO_MARAVATIO = LatLng(19.8928, -100.4421)
 
 @Composable
@@ -40,7 +40,7 @@ fun MapaInteractivoTaxi(
         position = CameraPosition.fromLatLngZoom(CENTRO_MARAVATIO, 14f)
     }
 
-    // 1. Estado para saber si tenemos permiso de ubicación
+    // Saber si tenemos el permiso a la ubicacion
     var tienePermisoUbicacion by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(
@@ -50,14 +50,14 @@ fun MapaInteractivoTaxi(
         )
     }
 
-    // 2. Lanzador para pedir el permiso si no lo tiene
+    // Pedir la autorizacion si no la tiene
     val lanzadorPermiso = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { esConcedido ->
         tienePermisoUbicacion = esConcedido
     }
 
-    // 3. Efecto para obtener la ubicación GPS si hay permiso
+    //obtener la ubicacion GPS
     LaunchedEffect(tienePermisoUbicacion) {
         if (tienePermisoUbicacion) {
             val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
@@ -88,7 +88,7 @@ fun MapaInteractivoTaxi(
                 myLocationButtonEnabled = false
             )
         ) {
-            // Dibujar los taxis (Usando posiciones simuladas)
+            // Dibujar los taxis
             conductores.filter { it.activo }.forEach { conductor ->
                 val taxiPos = LatLng(
                     19.8928 + (conductor.posY * 0.01),
@@ -101,7 +101,7 @@ fun MapaInteractivoTaxi(
                 )
             }
 
-            // Dibujar el destino si hay uno seleccionado
+            // Dibujar el destino
             destinoSeleccionado?.let { destino ->
                 val puntoDestino = LatLng(
                     19.8928 + (destino.coordY * 0.01),

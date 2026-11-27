@@ -37,6 +37,7 @@ import com.example.taxiseguro.componentes.bordeLuminosoActivo
 import com.example.taxiseguro.componentes.clickConRebote
 import com.example.taxiseguro.componentes.ItemBarraOvalada
 import com.example.taxiseguro.componentes.MapaInteractivoTaxi
+import com.example.taxiseguro.logica.AppLanguage
 import com.example.taxiseguro.logica.TaxiViewModel
 import com.example.taxiseguro.logica.ThemeMode // IMPORTANTE: Asegúrate de importar tu enum
 import com.example.taxiseguro.modelos.EstadoViaje
@@ -64,12 +65,12 @@ fun PantallaPasajero(
     taxiViewModel: TaxiViewModel,
     alCerrarSesion: () -> Unit
 ) {
-    val itemsNavegacion = remember {
+    val itemsNavegacion = remember(taxiViewModel.idiomaActual) {
         listOf(
-            ItemBarraOvalada("inicio", "Inicio", Icons.Default.Home),
-            ItemBarraOvalada("opciones", "Opciones", Icons.Default.Apps),
-            ItemBarraOvalada("actividad", "Actividad", Icons.Default.ReceiptLong),
-            ItemBarraOvalada("cuenta", "Cuenta", Icons.Default.Person)
+            ItemBarraOvalada("inicio", taxiViewModel.tr("Inicio"), Icons.Default.Home),
+            ItemBarraOvalada("opciones", taxiViewModel.tr("Opciones"), Icons.Default.Apps),
+            ItemBarraOvalada("actividad", taxiViewModel.tr("Actividad"), Icons.Default.ReceiptLong),
+            ItemBarraOvalada("cuenta", taxiViewModel.tr("Cuenta"), Icons.Default.Person)
         )
     }
 
@@ -80,11 +81,11 @@ fun PantallaPasajero(
     var textoBusqueda by remember { mutableStateOf("") }
     var destinoElegido by remember { mutableStateOf<LugarMaravatio?>(null) }
 
-    val categoriasTaxi = remember {
+    val categoriasTaxi = remember(taxiViewModel.idiomaActual) {
         listOf(
-            CategoriaUnidad("Taxi Seguro", "4 pasajeros • Más cercano", "3 min", 1.0),
-            CategoriaUnidad("Comfort", "Autos recientes y amplios", "5 min", 1.35),
-            CategoriaUnidad("Taxi XL", "Grupos o equipaje grande", "7 min", 1.65)
+            CategoriaUnidad(taxiViewModel.tr("Taxi Seguro"), taxiViewModel.tr("4 pasajeros • Más cercano"), taxiViewModel.tr("3 min"), 1.0),
+            CategoriaUnidad(taxiViewModel.tr("Comfort"), taxiViewModel.tr("Autos recientes y amplios"), taxiViewModel.tr("5 min"), 1.35),
+            CategoriaUnidad(taxiViewModel.tr("Taxi XL"), taxiViewModel.tr("Grupos o equipaje grande"), taxiViewModel.tr("7 min"), 1.65)
         )
     }
     var categoriaSeleccionada by remember { mutableStateOf(categoriasTaxi.first()) }
@@ -136,6 +137,7 @@ fun PantallaPasajero(
 
                 "opciones" -> {
                     VistaOpcionesUber(
+                        taxiViewModel = taxiViewModel,
                         alSeleccionarServicio = {
                             pestanaActiva = "inicio"
                             pasoMapa = PasoPanelMapa.BUSCADOR_DESTINO
@@ -172,6 +174,7 @@ fun PantallaPasajero(
 
         if (mostrarCentroSeguridad) {
             DialogoCentroSeguridad(
+                taxiViewModel = taxiViewModel,
                 alCerrar = { mostrarCentroSeguridad = false }
             )
         }
@@ -209,7 +212,7 @@ private fun VistaInicioMapaUber(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Taxi Seguro",
+                text = taxiViewModel.tr("Taxi Seguro"),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 18.sp,
@@ -218,28 +221,50 @@ private fun VistaInicioMapaUber(
             )
 
             Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(AmarilloPrincipal)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = taxiViewModel.tr("Maravatío, Mich."),
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
+                    )
+                }
+
                 Box(
                     modifier = Modifier
-                        .size(8.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
-                        .background(AmarilloPrincipal)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "Maravatío, Mich.",
-                    fontFamily = Montserrat,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
-                )
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.2.dp, AmarilloPrincipal, CircleShape)
+                        .clickable { taxiViewModel.cambiarIdioma() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Language,
+                        contentDescription = "Idioma",
+                        tint = AmarilloPrincipal,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
 
@@ -276,7 +301,7 @@ private fun VistaInicioMapaUber(
                 ) {
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
-                        contentDescription = "Volver",
+                        contentDescription = taxiViewModel.tr("Volver"),
                         tint = AmarilloPrincipal,
                         modifier = Modifier.size(20.dp)
                     )
@@ -296,13 +321,13 @@ private fun VistaInicioMapaUber(
             ) {
                 Icon(
                     imageVector = Icons.Default.Shield,
-                    contentDescription = "Seguridad",
+                    contentDescription = taxiViewModel.tr("Seguridad"),
                     tint = AmarilloPrincipal,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Seguridad",
+                    text = taxiViewModel.tr("Seguridad"),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 12.sp,
@@ -369,13 +394,13 @@ private fun VistaInicioMapaUber(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = Icons.Default.Search,
-                                        contentDescription = "Buscar",
+                                        contentDescription = taxiViewModel.tr("Buscar"),
                                         tint = AmarilloPrincipal,
                                         modifier = Modifier.size(24.dp)
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(
-                                        text = "¿A dónde vas?",
+                                        text = taxiViewModel.tr("¿A dónde vas?"),
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 16.sp,
@@ -400,7 +425,7 @@ private fun VistaInicioMapaUber(
                                     )
                                     Spacer(modifier = Modifier.width(5.dp))
                                     Text(
-                                        text = "Ahora",
+                                        text = taxiViewModel.tr("Ahora"),
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
@@ -437,7 +462,7 @@ private fun VistaInicioMapaUber(
                                     Spacer(modifier = Modifier.width(14.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = lugar.nombre,
+                                            text = taxiViewModel.tr(lugar.nombre),
                                             fontFamily = Montserrat,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 15.sp,
@@ -481,7 +506,7 @@ private fun VistaInicioMapaUber(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Viaja con tranquilidad",
+                                            text = taxiViewModel.tr("Viaja con tranquilidad"),
                                             fontFamily = Montserrat,
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 16.sp,
@@ -489,7 +514,7 @@ private fun VistaInicioMapaUber(
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                            text = "Código PIN, compartir viaje y línea de emergencia en Maravatío",
+                                            text = taxiViewModel.tr("Código PIN, compartir viaje y línea de emergencia en Maravatío"),
                                             fontFamily = Montserrat,
                                             fontWeight = FontWeight.Medium,
                                             fontSize = 12.sp,
@@ -517,7 +542,7 @@ private fun VistaInicioMapaUber(
 
                         PasoPanelMapa.BUSCADOR_DESTINO -> {
                             Text(
-                                text = "Planifica tu viaje",
+                                text = taxiViewModel.tr("Planifica tu viaje"),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 18.sp,
@@ -531,7 +556,7 @@ private fun VistaInicioMapaUber(
                                 onValueChange = alCambiarBusqueda,
                                 placeholder = {
                                     Text(
-                                        text = "¿A dónde vas en Maravatío?",
+                                        text = taxiViewModel.tr("¿A dónde vas en Maravatío?"),
                                         fontFamily = Montserrat,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -559,7 +584,7 @@ private fun VistaInicioMapaUber(
                             Spacer(modifier = Modifier.height(14.dp))
 
                             Text(
-                                text = "Destinos sugeridos para trazar ruta",
+                                text = taxiViewModel.tr("Destinos sugeridos para trazar ruta"),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
@@ -598,7 +623,7 @@ private fun VistaInicioMapaUber(
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = lugar.nombre,
+                                            text = taxiViewModel.tr(lugar.nombre),
                                             fontFamily = Montserrat,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 15.sp,
@@ -627,14 +652,14 @@ private fun VistaInicioMapaUber(
                             val destino = destinoElegido ?: taxiViewModel.lugaresDisponibles.first()
 
                             Text(
-                                text = "Elige cómo viajar",
+                                text = taxiViewModel.tr("Elige cómo viajar"),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 18.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Ruta hacia ${destino.nombre} (${destino.distanciaKm} km)",
+                                text = "${taxiViewModel.tr("Ruta hacia ")}${taxiViewModel.tr(destino.nombre)} (${destino.distanciaKm} km)",
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 13.sp,
@@ -724,7 +749,7 @@ private fun VistaInicioMapaUber(
                             Spacer(modifier = Modifier.height(12.dp))
 
                             Text(
-                                text = "Método de pago",
+                                text = taxiViewModel.tr("Método de pago"),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
@@ -749,7 +774,7 @@ private fun VistaInicioMapaUber(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = metodo.etiqueta,
+                                            text = taxiViewModel.tr(metodo.etiqueta),
                                             fontFamily = Montserrat,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 10.sp,
@@ -790,7 +815,7 @@ private fun VistaInicioMapaUber(
                                 )
                             ) {
                                 Text(
-                                    text = "Confirmar ${categoriaSeleccionada.nombre} • $${montoFinal.toInt()} MXN",
+                                    text = "${taxiViewModel.tr("Confirmar ")}${categoriaSeleccionada.nombre} • $${montoFinal.toInt()} MXN",
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 13.5.sp,
@@ -812,9 +837,9 @@ private fun VistaInicioMapaUber(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = if (viaje?.estado == EstadoViaje.SOLICITADO) {
-                                            "Solicitando unidad..."
+                                            taxiViewModel.tr("Solicitando unidad...")
                                         } else {
-                                            "Tu taxi está en camino"
+                                            taxiViewModel.tr("Tu taxi está en camino")
                                         },
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
@@ -822,7 +847,7 @@ private fun VistaInicioMapaUber(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Llegada estimada en 3 minutos",
+                                        text = taxiViewModel.tr("Llegada estimada en 3 minutos"),
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 13.sp,
@@ -855,7 +880,7 @@ private fun VistaInicioMapaUber(
                                         .padding(horizontal = 14.dp, vertical = 8.dp)
                                 ) {
                                     Text(
-                                        text = "PIN DE VIAJE",
+                                        text = taxiViewModel.tr("PIN DE VIAJE"),
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 10.sp,
@@ -913,7 +938,7 @@ private fun VistaInicioMapaUber(
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "Placas: ${conductor.placas}  •  ★ ${conductor.calificacion}",
+                                        text = "${taxiViewModel.tr("Placas: ")}${conductor.placas}  •  ★ ${conductor.calificacion}",
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
@@ -940,7 +965,7 @@ private fun VistaInicioMapaUber(
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "Pago simulado ($${viaje?.montoTotal?.toInt() ?: 65} MXN) con ${viaje?.metodoPago?.etiqueta}",
+                                    text = "${taxiViewModel.tr("Pago simulado (")}$${viaje?.montoTotal?.toInt() ?: 65} MXN) ${taxiViewModel.tr("con")} ${taxiViewModel.tr(viaje?.metodoPago?.etiqueta ?: "Efectivo")}",
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp,
@@ -965,7 +990,7 @@ private fun VistaInicioMapaUber(
                                 )
                             ) {
                                 Text(
-                                    text = "Simular llegada al destino y calificar",
+                                    text = taxiViewModel.tr("Simular llegada al destino y calificar"),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 13.5.sp,
@@ -990,14 +1015,14 @@ private fun VistaInicioMapaUber(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "¡Viaje finalizado!",
+                                    text = taxiViewModel.tr("¡Viaje finalizado!"),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 18.sp,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Total pagado: $${viaje?.montoTotal?.toInt() ?: 65}.00 MXN (${viaje?.metodoPago?.etiqueta})",
+                                    text = "${taxiViewModel.tr("Total pagado: ")}$${viaje?.montoTotal?.toInt() ?: 65}.00 MXN (${taxiViewModel.tr(viaje?.metodoPago?.etiqueta ?: "Efectivo")})",
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.sp,
@@ -1007,7 +1032,7 @@ private fun VistaInicioMapaUber(
                                 Spacer(modifier = Modifier.height(16.dp))
 
                                 Text(
-                                    text = "¿Cómo fue tu viaje con ${viaje?.conductorAsignado?.nombre ?: "tu conductor"}?",
+                                    text = "${taxiViewModel.tr("¿Cómo fue tu viaje con ")}${viaje?.conductorAsignado?.nombre ?: taxiViewModel.tr("tu conductor")}?",
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
@@ -1021,7 +1046,7 @@ private fun VistaInicioMapaUber(
                                         IconButton(onClick = { alCambiarEstrellas(i) }) {
                                             Icon(
                                                 imageVector = if (i <= estrellas) Icons.Default.Star else Icons.Default.StarBorder,
-                                                contentDescription = "$i estrellas",
+                                                contentDescription = "$i ${taxiViewModel.tr("estrellas")}",
                                                 tint = AmarilloPrincipal,
                                                 modifier = Modifier.size(36.dp)
                                             )
@@ -1047,7 +1072,7 @@ private fun VistaInicioMapaUber(
                                     )
                                 ) {
                                     Text(
-                                        text = "Enviar calificación y terminar",
+                                        text = taxiViewModel.tr("Enviar calificación y terminar"),
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 15.sp
@@ -1063,7 +1088,10 @@ private fun VistaInicioMapaUber(
 }
 
 @Composable
-private fun VistaOpcionesUber(alSeleccionarServicio: () -> Unit) {
+private fun VistaOpcionesUber(
+    taxiViewModel: TaxiViewModel,
+    alSeleccionarServicio: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1074,7 +1102,7 @@ private fun VistaOpcionesUber(alSeleccionarServicio: () -> Unit) {
             .padding(bottom = 95.dp)
     ) {
         Text(
-            text = "Opciones",
+            text = taxiViewModel.tr("Opciones"),
             fontFamily = Montserrat,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 18.sp,
@@ -1082,7 +1110,7 @@ private fun VistaOpcionesUber(alSeleccionarServicio: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Obtén de todo, vayas a donde vayas en Maravatío",
+            text = taxiViewModel.tr("Obtén de todo, vayas a donde vayas en Maravatío"),
             fontFamily = Montserrat,
             fontWeight = FontWeight.Medium,
             fontSize = 15.sp,
@@ -1119,7 +1147,7 @@ private fun VistaOpcionesUber(alSeleccionarServicio: () -> Unit) {
                             .padding(horizontal = 10.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = etiqueta,
+                            text = taxiViewModel.tr(etiqueta),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 11.sp,
@@ -1128,14 +1156,14 @@ private fun VistaOpcionesUber(alSeleccionarServicio: () -> Unit) {
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = titulo,
+                        text = taxiViewModel.tr(titulo),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = subtitulo,
+                        text = taxiViewModel.tr(subtitulo),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp,
@@ -1165,7 +1193,7 @@ private fun VistaActividadUber(taxiViewModel: TaxiViewModel) {
             .padding(bottom = 95.dp)
     ) {
         Text(
-            text = "Actividad",
+            text = taxiViewModel.tr("Actividad"),
             fontFamily = Montserrat,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 18.sp,
@@ -1173,7 +1201,7 @@ private fun VistaActividadUber(taxiViewModel: TaxiViewModel) {
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Tus viajes realizados y comprobantes de pago",
+            text = taxiViewModel.tr("Tus viajes realizados y comprobantes de pago"),
             fontFamily = Montserrat,
             fontWeight = FontWeight.Medium,
             fontSize = 15.sp,
@@ -1193,7 +1221,7 @@ private fun VistaActividadUber(taxiViewModel: TaxiViewModel) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Aún no tienes viajes finalizados en esta sesión.",
+                    text = taxiViewModel.tr("Aún no tienes viajes finalizados en esta sesión."),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Medium,
                     fontSize = 15.sp,
@@ -1216,7 +1244,7 @@ private fun VistaActividadUber(taxiViewModel: TaxiViewModel) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = viaje.destino,
+                            text = taxiViewModel.tr(viaje.destino),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 17.sp,
@@ -1232,14 +1260,14 @@ private fun VistaActividadUber(taxiViewModel: TaxiViewModel) {
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "${viaje.categoriaTaxi} • ${viaje.metodoPago.etiqueta}",
+                        text = "${taxiViewModel.tr(viaje.categoriaTaxi)} • ${taxiViewModel.tr(viaje.metodoPago.etiqueta)}",
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Conductor: ${viaje.conductorAsignado?.nombre ?: "Asignado"} • Calificación: ★ ${viaje.calificacionAlConductor ?: 5}",
+                        text = "${taxiViewModel.tr("Conductor: ")}${viaje.conductorAsignado?.nombre ?: "Asignado"} • ${taxiViewModel.tr("Calificación: ")}★ ${viaje.calificacionAlConductor ?: 5}",
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
@@ -1335,19 +1363,19 @@ private fun VistaCuentaUber(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         TarjetaAccionCuenta(
-                            titulo = "Seguridad",
+                            titulo = taxiViewModel.tr("Seguridad"),
                             icono = Icons.Default.Shield,
                             modifier = Modifier.weight(1f),
                             alClick = alAbrirSeguridad
                         )
                         TarjetaAccionCuenta(
-                            titulo = "Billetera",
+                            titulo = taxiViewModel.tr("Billetera"),
                             icono = Icons.Default.AccountBalanceWallet,
                             modifier = Modifier.weight(1f),
                             alClick = { subVistaActual = SubVistaCuenta.BILLETERA }
                         )
                         TarjetaAccionCuenta(
-                            titulo = "Reportar",
+                            titulo = taxiViewModel.tr("Reportar"),
                             icono = Icons.Default.ReportProblem,
                             modifier = Modifier.weight(1f),
                             alClick = { subVistaActual = SubVistaCuenta.REPORTAR_PROBLEMA }
@@ -1362,14 +1390,14 @@ private fun VistaCuentaUber(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Lugares guardados",
+                            text = taxiViewModel.tr("Lugares guardados"),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 17.sp,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "Editar",
+                            text = taxiViewModel.tr("Editar"),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
@@ -1411,7 +1439,7 @@ private fun VistaCuentaUber(
                             Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Casa",
+                                    text = taxiViewModel.tr("Casa"),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 15.sp,
@@ -1459,7 +1487,7 @@ private fun VistaCuentaUber(
                             Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Trabajo",
+                                    text = taxiViewModel.tr("Trabajo"),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 15.sp,
@@ -1485,7 +1513,7 @@ private fun VistaCuentaUber(
                     Spacer(modifier = Modifier.height(22.dp))
 
                     Text(
-                        text = "Configuración",
+                        text = taxiViewModel.tr("Configuración"),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 17.sp,
@@ -1525,14 +1553,14 @@ private fun VistaCuentaUber(
                             Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Editar datos personales",
+                                    text = taxiViewModel.tr("Editar datos personales"),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Nombre visible para los conductores",
+                                    text = taxiViewModel.tr("Nombre visible para los conductores"),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 12.sp,
@@ -1571,14 +1599,14 @@ private fun VistaCuentaUber(
                             Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Alertas de llegada y PIN",
+                                    text = taxiViewModel.tr("Alertas de llegada y PIN"),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Avisar cuando el taxi esté afuera",
+                                    text = taxiViewModel.tr("Avisar cuando el taxi esté afuera"),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 12.sp,
@@ -1597,7 +1625,7 @@ private fun VistaCuentaUber(
                             )
                         }
 
-                        // ---------------- INICIO DEL MENÚ DE TEMA ----------------
+                        // inicio del menu del tema
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
 
                         Box(modifier = Modifier.fillMaxWidth()) {
@@ -1625,14 +1653,14 @@ private fun VistaCuentaUber(
                                 Spacer(modifier = Modifier.width(14.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Apariencia",
+                                        text = taxiViewModel.tr("Apariencia"),
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 15.sp,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = taxiViewModel.themeMode.label,
+                                        text = taxiViewModel.tr(taxiViewModel.themeMode.label),
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 12.sp,
@@ -1655,7 +1683,7 @@ private fun VistaCuentaUber(
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                text = modo.label,
+                                                text = taxiViewModel.tr(modo.label),
                                                 fontFamily = Montserrat,
                                                 fontWeight = if (taxiViewModel.themeMode == modo) FontWeight.ExtraBold else FontWeight.Medium,
                                                 color = if (taxiViewModel.themeMode == modo) AmarilloPrincipal else MaterialTheme.colorScheme.onSurface
@@ -1674,7 +1702,65 @@ private fun VistaCuentaUber(
                                 }
                             }
                         }
-                        // ---------------- FIN DEL MENÚ DE TEMA ----------------
+                        //fin del menu del tema
+
+                        // menu de idioma
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 1.dp)
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { taxiViewModel.cambiarIdioma() }
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Language,
+                                    contentDescription = "Idioma",
+                                    tint = AmarilloPrincipal,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = taxiViewModel.tr("Idioma"),
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 15.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (taxiViewModel.idiomaActual == AppLanguage.ESPANOL) "Español" else "English",
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .border(1.dp, AmarilloPrincipal, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Language,
+                                    contentDescription = null,
+                                    tint = AmarilloPrincipal,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(24.dp))
@@ -1693,7 +1779,7 @@ private fun VistaCuentaUber(
                         Icon(imageVector = Icons.Default.Logout, contentDescription = null)
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Cambiar de usuario / Cerrar sesión",
+                            text = taxiViewModel.tr("Cambiar de usuario / Cerrar sesión"),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.5.sp,
@@ -1712,7 +1798,7 @@ private fun VistaCuentaUber(
                         containerColor = MaterialTheme.colorScheme.surface,
                         title = {
                             Text(
-                                text = "Lugares guardados",
+                                text = taxiViewModel.tr("Lugares guardados"),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = AmarilloPrincipal
@@ -1723,7 +1809,7 @@ private fun VistaCuentaUber(
                                 OutlinedTextField(
                                     value = casaTemp,
                                     onValueChange = { casaTemp = it },
-                                    label = { Text("Dirección de Casa", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    label = { Text(taxiViewModel.tr("Dirección de Casa"), color = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     singleLine = true,
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -1735,7 +1821,7 @@ private fun VistaCuentaUber(
                                 OutlinedTextField(
                                     value = trabajoTemp,
                                     onValueChange = { trabajoTemp = it },
-                                    label = { Text("Dirección de Trabajo", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    label = { Text(taxiViewModel.tr("Dirección de Trabajo"), color = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     singleLine = true,
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -1757,7 +1843,7 @@ private fun VistaCuentaUber(
                                     contentColor = MaterialTheme.colorScheme.onPrimary
                                 )
                             ) {
-                                Text("Guardar", fontFamily = Montserrat, fontWeight = FontWeight.ExtraBold)
+                                Text(taxiViewModel.tr("Guardar"), fontFamily = Montserrat, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     )
@@ -1773,7 +1859,7 @@ private fun VistaCuentaUber(
                         containerColor = MaterialTheme.colorScheme.surface,
                         title = {
                             Text(
-                                text = "Editar perfil",
+                                text = taxiViewModel.tr("Editar perfil"),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = AmarilloPrincipal
@@ -1783,7 +1869,7 @@ private fun VistaCuentaUber(
                             OutlinedTextField(
                                 value = nombreTemp,
                                 onValueChange = { nombreTemp = it },
-                                label = { Text("Nombre completo", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                label = { Text(taxiViewModel.tr("Nombre completo"), color = MaterialTheme.colorScheme.onSurfaceVariant) },
                                 singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -1804,7 +1890,7 @@ private fun VistaCuentaUber(
                                     contentColor = MaterialTheme.colorScheme.onPrimary
                                 )
                             ) {
-                                Text("Actualizar", fontFamily = Montserrat, fontWeight = FontWeight.ExtraBold)
+                                Text(taxiViewModel.tr("Actualizar"), fontFamily = Montserrat, fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     )
@@ -1894,13 +1980,13 @@ private fun SubVistaBilleteraPasajero(
             ) {
                 Icon(
                     imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Volver",
+                    contentDescription = taxiViewModel.tr("Volver"),
                     tint = AmarilloPrincipal
                 )
             }
             Spacer(modifier = Modifier.width(14.dp))
             Text(
-                text = "Billetera",
+                text = taxiViewModel.tr("Billetera"),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 18.sp,
@@ -1940,7 +2026,7 @@ private fun SubVistaBilleteraPasajero(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "TAXI CASH MARAVATÍO",
+                    text = taxiViewModel.tr("TAXI CASH MARAVATÍO"),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 12.sp,
@@ -1966,7 +2052,7 @@ private fun SubVistaBilleteraPasajero(
             Spacer(modifier = Modifier.height(14.dp))
 
             Text(
-                text = "Recarga rápida de saldo:",
+                text = taxiViewModel.tr("Recarga rápida de saldo:"),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
@@ -1984,7 +2070,7 @@ private fun SubVistaBilleteraPasajero(
                             .background(Color.Black)
                             .clickable {
                                 taxiViewModel.recargarSaldoTaxiCash(monto)
-                                mensajeExito = "Se recargaron +$${monto.toInt()} MXN a tu saldo Taxi Cash."
+                                mensajeExito = "${taxiViewModel.tr("Se recargaron ")} +$${monto.toInt()} MXN ${taxiViewModel.tr("a tu saldo Taxi Cash.")}"
                             }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
@@ -2036,14 +2122,14 @@ private fun SubVistaBilleteraPasajero(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Tarjetas y métodos guardados",
+                text = taxiViewModel.tr("Tarjetas y métodos guardados"),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 17.sp,
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = if (mostrarFormularioTarjeta) "Cancelar" else "+ Agregar",
+                text = if (mostrarFormularioTarjeta) taxiViewModel.tr("Cancelar") else taxiViewModel.tr("+ Agregar"),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 14.sp,
@@ -2065,7 +2151,7 @@ private fun SubVistaBilleteraPasajero(
                     .padding(16.dp)
             ) {
                 Text(
-                    text = "Registrar nueva tarjeta",
+                    text = taxiViewModel.tr("Registrar nueva tarjeta"),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.sp,
@@ -2076,7 +2162,7 @@ private fun SubVistaBilleteraPasajero(
                 OutlinedTextField(
                     value = nuevoTitular,
                     onValueChange = { nuevoTitular = it },
-                    placeholder = { Text("Nombre del titular", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    placeholder = { Text(taxiViewModel.tr("Nombre del titular"), color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
@@ -2095,7 +2181,7 @@ private fun SubVistaBilleteraPasajero(
                     OutlinedTextField(
                         value = nuevoNumero,
                         onValueChange = { if (it.length <= 16) nuevoNumero = it },
-                        placeholder = { Text("16 dígitos", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        placeholder = { Text(taxiViewModel.tr("16 dígitos"), color = MaterialTheme.colorScheme.onSurfaceVariant) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(0.65f),
@@ -2111,7 +2197,7 @@ private fun SubVistaBilleteraPasajero(
                     OutlinedTextField(
                         value = nuevoVencimiento,
                         onValueChange = { if (it.length <= 5) nuevoVencimiento = it },
-                        placeholder = { Text("MM/AA", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        placeholder = { Text(taxiViewModel.tr("MM/AA"), color = MaterialTheme.colorScheme.onSurfaceVariant) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(0.35f),
@@ -2134,7 +2220,7 @@ private fun SubVistaBilleteraPasajero(
                         nuevoNumero = ""
                         nuevoVencimiento = ""
                         mostrarFormularioTarjeta = false
-                        mensajeExito = "Tarjeta guardada y establecida como predeterminada."
+                        mensajeExito = taxiViewModel.tr("Tarjeta guardada y establecida como predeterminada.")
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -2144,7 +2230,7 @@ private fun SubVistaBilleteraPasajero(
                     )
                 ) {
                     Text(
-                        text = "Guardar tarjeta",
+                        text = taxiViewModel.tr("Guardar tarjeta"),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.ExtraBold
                     )
@@ -2167,7 +2253,7 @@ private fun SubVistaBilleteraPasajero(
                     .background(MaterialTheme.colorScheme.surface)
                     .clickConRebote(escalaPresionado = 0.97f) {
                         taxiViewModel.seleccionarTarjetaPredeterminada(tarjeta.id)
-                        mensajeExito = "Tarjeta •••• ${tarjeta.ultimosCuatro} seleccionada para tus viajes."
+                        mensajeExito = "${taxiViewModel.tr("Tarjeta •••• ")}${tarjeta.ultimosCuatro} ${taxiViewModel.tr("seleccionada para tus viajes.")}"
                     }
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -2188,7 +2274,7 @@ private fun SubVistaBilleteraPasajero(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "${tarjeta.titular} • Vence ${tarjeta.vencimiento}",
+                        text = "${tarjeta.titular} • ${taxiViewModel.tr("Vence ")}${tarjeta.vencimiento}",
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.sp,
@@ -2203,7 +2289,7 @@ private fun SubVistaBilleteraPasajero(
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = "Activa",
+                            text = taxiViewModel.tr("Activa"),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 11.sp,
@@ -2214,7 +2300,7 @@ private fun SubVistaBilleteraPasajero(
                     IconButton(onClick = { taxiViewModel.eliminarTarjeta(tarjeta.id) }) {
                         Icon(
                             imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Eliminar",
+                            contentDescription = taxiViewModel.tr("Eliminar"),
                             tint = RojoError
                         )
                     }
@@ -2262,13 +2348,13 @@ private fun SubVistaReportarProblema(
             ) {
                 Icon(
                     imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Volver",
+                    contentDescription = taxiViewModel.tr("Volver"),
                     tint = AmarilloPrincipal
                 )
             }
             Spacer(modifier = Modifier.width(14.dp))
             Text(
-                text = "Reportar problema",
+                text = taxiViewModel.tr("Reportar problema"),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 21.sp,
@@ -2279,7 +2365,7 @@ private fun SubVistaReportarProblema(
         Spacer(modifier = Modifier.height(18.dp))
 
         Text(
-            text = "Selecciona el motivo del reporte",
+            text = taxiViewModel.tr("Selecciona el motivo del reporte"),
             fontFamily = Montserrat,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
@@ -2315,7 +2401,7 @@ private fun SubVistaReportarProblema(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = motivo,
+                    text = taxiViewModel.tr(motivo),
                     fontFamily = Montserrat,
                     fontWeight = if (activo) FontWeight.ExtraBold else FontWeight.Medium,
                     fontSize = 14.sp,
@@ -2327,7 +2413,7 @@ private fun SubVistaReportarProblema(
         Spacer(modifier = Modifier.height(18.dp))
 
         Text(
-            text = "Conductor o unidad involucrada",
+            text = taxiViewModel.tr("Conductor o unidad involucrada"),
             fontFamily = Montserrat,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
@@ -2367,7 +2453,7 @@ private fun SubVistaReportarProblema(
         Spacer(modifier = Modifier.height(18.dp))
 
         Text(
-            text = "Describe lo sucedido",
+            text = taxiViewModel.tr("Describe lo sucedido"),
             fontFamily = Montserrat,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
@@ -2380,7 +2466,7 @@ private fun SubVistaReportarProblema(
             onValueChange = { descripcionProblema = it },
             placeholder = {
                 Text(
-                    text = "Escribe los detalles para que el Administrador tome medidas...",
+                    text = taxiViewModel.tr("Escribe los detalles para que el Administrador tome medidas..."),
                     fontFamily = Montserrat,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -2403,7 +2489,7 @@ private fun SubVistaReportarProblema(
         Button(
             onClick = {
                 val detalle = descripcionProblema.ifBlank {
-                    "Reporte registrado desde la app por $motivoSeleccionado"
+                    "${taxiViewModel.tr("Reporte registrado desde la app por ")}${taxiViewModel.tr(motivoSeleccionado)}"
                 }
                 val reporte = taxiViewModel.enviarReporteProblema(
                     motivo = motivoSeleccionado,
@@ -2423,7 +2509,7 @@ private fun SubVistaReportarProblema(
             )
         ) {
             Text(
-                text = "Enviar reporte al Administrador",
+                text = taxiViewModel.tr("Enviar reporte al Administrador"),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 13.5.sp,
@@ -2443,7 +2529,7 @@ private fun SubVistaReportarProblema(
                     .padding(16.dp)
             ) {
                 Text(
-                    text = "Reporte enviado con folio $folioConfirmado",
+                    text = "${taxiViewModel.tr("Reporte enviado con folio ")}$folioConfirmado",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp,
@@ -2451,7 +2537,7 @@ private fun SubVistaReportarProblema(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "El Administrador ya recibió la notificación en el expediente de $conductorSeleccionado.",
+                    text = "${taxiViewModel.tr("El Administrador ya recibió la notificación en el expediente de ")}$conductorSeleccionado.",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
@@ -2463,13 +2549,13 @@ private fun SubVistaReportarProblema(
 }
 
 @Composable
-private fun DialogoCentroSeguridad(alCerrar: () -> Unit) {
+private fun DialogoCentroSeguridad(taxiViewModel: TaxiViewModel, alCerrar: () -> Unit) {
     AlertDialog(
         onDismissRequest = alCerrar,
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
-                text = "Centro de Seguridad",
+                text = taxiViewModel.tr("Centro de Seguridad"),
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 18.sp,
@@ -2479,19 +2565,19 @@ private fun DialogoCentroSeguridad(alCerrar: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "• Código PIN de 4 dígitos para verificar tu unidad antes de abordar.",
+                    text = taxiViewModel.tr("• Código PIN de 4 dígitos para verificar tu unidad antes de abordar."),
                     fontFamily = Montserrat,
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "• Contactos de confianza para compartir tu ruta en tiempo real en Maravatío.",
+                    text = taxiViewModel.tr("• Contactos de confianza para compartir tu ruta en tiempo real en Maravatío."),
                     fontFamily = Montserrat,
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "• Asistencia de emergencia 911 directa desde la aplicación.",
+                    text = taxiViewModel.tr("• Asistencia de emergencia 911 directa desde la aplicación."),
                     fontFamily = Montserrat,
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurface
@@ -2507,7 +2593,7 @@ private fun DialogoCentroSeguridad(alCerrar: () -> Unit) {
                 )
             ) {
                 Text(
-                    text = "Entendido",
+                    text = taxiViewModel.tr("Entendido"),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold
                 )
