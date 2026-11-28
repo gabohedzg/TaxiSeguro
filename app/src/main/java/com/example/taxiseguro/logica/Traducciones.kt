@@ -313,6 +313,15 @@ val diccionarioIngles = mapOf(
     "Chofer (90%): " to "Driver (90%): ",
     "Unidad: " to "Vehicle: ",
 
+    // EcoApp
+    "EcoApp" to "EcoApp",
+    "Fotos de " to "Photos by ",
+    "Fotos de Eric Soto" to "Photos by Eric Soto",
+    "Fotos de Jose Gabriel" to "Photos by Jose Gabriel",
+    "Fotos de Diego Zavala" to "Photos by Diego Zavala",
+    "Fecha: " to "Date: ",
+    "Cerrar visor" to "Close viewer",
+
     // lugares de Maravatio
     "Jardín Juárez (Centro)" to "Juárez Garden (Downtown)",
     "Parque Melchor Ocampo" to "Melchor Ocampo Park",

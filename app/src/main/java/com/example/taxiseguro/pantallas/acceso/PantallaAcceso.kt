@@ -1,13 +1,11 @@
 package com.example.taxiseguro.pantallas.acceso
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -21,6 +19,7 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -43,15 +42,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.taxiseguro.R
 import com.example.taxiseguro.componentes.clickConRebote
-import com.example.taxiseguro.logica.AppLanguage
 import com.example.taxiseguro.logica.TaxiViewModel
 import com.example.taxiseguro.ui.theme.*
 import kotlinx.coroutines.launch
@@ -70,7 +69,8 @@ private class OndaToque(
 @Composable
 fun PantallaAcceso(
     taxiViewModel: TaxiViewModel,
-    alIniciarSesionExitoso: (RolUsuario) -> Unit
+    alIniciarSesionExitoso: (RolUsuario) -> Unit,
+    alAbrirEcoApp: () -> Unit
 ) {
     var rolSeleccionado by remember { mutableStateOf(RolUsuario.PASAJERO) }
     var modoRegistro by remember { mutableStateOf(false) }
@@ -151,12 +151,12 @@ fun PantallaAcceso(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(320.dp)
+                .height(280.dp)
                 .background(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            AmarilloPrincipal.copy(alpha = 0.28f),
-                            AmarilloSecundario.copy(alpha = 0.08f),
+                            AmarilloPrincipal.copy(alpha = 0.22f),
+                            AmarilloSecundario.copy(alpha = 0.06f),
                             Color.Transparent
                         )
                     )
@@ -166,23 +166,43 @@ fun PantallaAcceso(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
-            // Boton de Idioma circular con mundito
+            // Barra superior: EcoApp a la izquierda e Idioma a la derecha
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surface)
-                        .border(1.2.dp, AmarilloPrincipal, CircleShape)
+                        .border(1.dp, AmarilloPrincipal.copy(alpha = 0.7f), CircleShape)
+                        .clickConRebote(escalaPresionado = 0.92f) {
+                            alAbrirEcoApp()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PhotoLibrary,
+                        contentDescription = "EcoApp",
+                        tint = AmarilloPrincipal,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, AmarilloPrincipal.copy(alpha = 0.7f), CircleShape)
                         .clickable { taxiViewModel.cambiarIdioma() },
                     contentAlignment = Alignment.Center
                 ) {
@@ -190,20 +210,20 @@ fun PantallaAcceso(
                         imageVector = Icons.Default.Language,
                         contentDescription = "Idioma",
                         tint = AmarilloPrincipal,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(21.dp)
                     )
                 }
             }
+            Spacer(modifier = Modifier.height(12.dp))
 
-            Spacer(modifier = Modifier.height(6.dp))
-
+            // Logo animado con proporcion mas ligera
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(196.dp)
+                modifier = Modifier.size(156.dp)
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val grosorBase = 4.dp.toPx()
-                    val radioAnillo = (size.minDimension / 2f) - 14.dp.toPx()
+                    val grosorBase = 3.5.dp.toPx()
+                    val radioAnillo = (size.minDimension / 2f) - 12.dp.toPx()
                     val diametro = radioAnillo * 2f
                     val topLeftArco = Offset(
                         x = (size.width - diametro) / 2f,
@@ -224,7 +244,7 @@ fun PantallaAcceso(
                         useCenter = false,
                         topLeft = topLeftArco,
                         size = tamanoArco,
-                        style = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round)
+                        style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
                     )
 
                     drawArc(
@@ -241,10 +261,10 @@ fun PantallaAcceso(
                         useCenter = false,
                         topLeft = topLeftArco,
                         size = tamanoArco,
-                        style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+                        style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
                     )
 
-                    val radioInterno = radioAnillo - 9.dp.toPx()
+                    val radioInterno = radioAnillo - 8.dp.toPx()
                     val diametroInterno = radioInterno * 2f
                     drawArc(
                         color = AmarilloSecundario.copy(alpha = 0.65f * pulsoResplandorNeon),
@@ -256,7 +276,7 @@ fun PantallaAcceso(
                             y = (size.height - diametroInterno) / 2f
                         ),
                         size = androidx.compose.ui.geometry.Size(diametroInterno, diametroInterno),
-                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                        style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
                     )
                 }
 
@@ -279,14 +299,14 @@ fun PantallaAcceso(
 
                 Box(
                     modifier = Modifier
-                        .size(134.dp)
+                        .size(108.dp)
                         .graphicsLayer {
                             scaleX = escalaEntrada
                             scaleY = escalaEntrada
                             alpha = alfaEntrada
                         }
                         .shadow(
-                            elevation = 18.dp,
+                            elevation = 14.dp,
                             shape = CircleShape,
                             ambientColor = AmarilloPrincipal.copy(alpha = pulsoResplandorNeon),
                             spotColor = AmarilloPrincipal
@@ -294,13 +314,13 @@ fun PantallaAcceso(
                         .clip(CircleShape)
                         .background(Color.White)
                         .border(
-                            width = 2.5.dp,
+                            width = 2.dp,
                             brush = Brush.linearGradient(
                                 colors = listOf(AmarilloPrincipal, AmarilloSecundario)
                             ),
                             shape = CircleShape
                         )
-                        .padding(16.dp),
+                        .padding(14.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -312,18 +332,23 @@ fun PantallaAcceso(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            Column(modifier = Modifier.fillMaxWidth()) {
+            // Titulo y subtitulo centrados
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
                     text = if (modoRegistro) taxiViewModel.tr("Crear cuenta") else taxiViewModel.tr("Inicio de sesión"),
                     fontFamily = Montserrat,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 26.sp,
-                    color = MaterialTheme.colorScheme.onBackground
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 22.sp,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
                     text = if (modoRegistro) {
@@ -332,24 +357,25 @@ fun PantallaAcceso(
                         taxiViewModel.tr("Ingresa con tu cuenta de Taxi Seguro")
                     },
                     fontFamily = Montserrat,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             if (modoRegistro) {
                 Text(
                     text = taxiViewModel.tr("Nombre completo"),
                     fontFamily = Montserrat,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Start)
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(
                     value = nombre,
                     onValueChange = {
@@ -358,17 +384,17 @@ fun PantallaAcceso(
                     },
                     textStyle = TextStyle(
                         fontFamily = Montserrat,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     ),
                     placeholder = {
                         Text(
                             text = taxiViewModel.tr("Ej. Omar Soto"),
                             fontFamily = Montserrat,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.Normal,
                             fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
                     },
                     singleLine = true,
@@ -384,19 +410,19 @@ fun PantallaAcceso(
                         cursorColor = AmarilloPrincipal
                     )
                 )
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
             Text(
                 text = taxiViewModel.tr("Correo electrónico"),
                 fontFamily = Montserrat,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.Start)
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             OutlinedTextField(
                 value = correo,
@@ -406,17 +432,17 @@ fun PantallaAcceso(
                 },
                 textStyle = TextStyle(
                     fontFamily = Montserrat,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
                 placeholder = {
                     Text(
                         text = "usuario@taxiseguro.com",
                         fontFamily = Montserrat,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.Normal,
                         fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
                 },
                 trailingIcon = {
@@ -425,7 +451,7 @@ fun PantallaAcceso(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = "Correo válido",
                             tint = AmarilloPrincipal,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 },
@@ -439,23 +465,23 @@ fun PantallaAcceso(
                     focusedContainerColor = MaterialTheme.colorScheme.surface,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     focusedBorderColor = AmarilloPrincipal,
-                    unfocusedBorderColor = if (correoValido) AmarilloPrincipal else MaterialTheme.colorScheme.outlineVariant,
+                    unfocusedBorderColor = if (correoValido) AmarilloPrincipal.copy(alpha = 0.8f) else MaterialTheme.colorScheme.outlineVariant,
                     cursorColor = AmarilloPrincipal
                 )
             )
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = taxiViewModel.tr("Contraseña"),
                 fontFamily = Montserrat,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.Start)
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             OutlinedTextField(
                 value = contrasena,
@@ -465,17 +491,17 @@ fun PantallaAcceso(
                 },
                 textStyle = TextStyle(
                     fontFamily = Montserrat,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
                 placeholder = {
                     Text(
                         text = taxiViewModel.tr("Introduce tu contraseña"),
                         fontFamily = Montserrat,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.Normal,
                         fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
                 },
                 visualTransformation = if (mostrarContrasena) VisualTransformation.None else PasswordVisualTransformation(),
@@ -503,8 +529,9 @@ fun PantallaAcceso(
                 )
             )
 
+            // Alternador de correo
             if (!modoRegistro) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 val cuentasRapidas = listOf(
                     taxiViewModel.obtenerCuentaPorDefecto(RolUsuario.PASAJERO),
                     taxiViewModel.obtenerCuentaPorDefecto(RolUsuario.CONDUCTOR),
@@ -513,9 +540,7 @@ fun PantallaAcceso(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .clickConRebote(escalaPresionado = 0.97f) {
                             val actualIdx = cuentasRapidas.indexOfFirst {
                                 it.correo.equals(correo.trim(), ignoreCase = true)
@@ -526,21 +551,22 @@ fun PantallaAcceso(
                             contrasena = siguiente.contrasena
                             mensajeError = null
                         }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Key,
                         contentDescription = null,
                         tint = AmarilloPrincipal,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(15.dp)
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = taxiViewModel.tr("Toca para alternar correo de prueba: ") + correo.ifBlank { cuentasRapidas.first().correo },
                         fontFamily = Montserrat,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 11.5.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -549,17 +575,18 @@ fun PantallaAcceso(
             }
 
             if (mensajeError != null) {
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = mensajeError!!,
                     fontFamily = Montserrat,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = RojoError
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp,
+                    color = RojoError,
+                    textAlign = TextAlign.Center
                 )
             }
 
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
             Button(
                 onClick = {
@@ -594,7 +621,7 @@ fun PantallaAcceso(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .height(52.dp),
                 shape = RoundedCornerShape(14.dp),
                 contentPadding = PaddingValues(),
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent)
@@ -617,7 +644,7 @@ fun PantallaAcceso(
                             taxiViewModel.tr("Iniciar sesión")
                         },
                         fontFamily = Montserrat,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = Color.Black,
                         maxLines = 1,
@@ -626,7 +653,7 @@ fun PantallaAcceso(
                 }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             Row(
                 modifier = Modifier
@@ -649,15 +676,15 @@ fun PantallaAcceso(
                 Text(
                     text = if (modoRegistro) taxiViewModel.tr("¿Ya tienes cuenta? ") else taxiViewModel.tr("¿No tienes cuenta? "),
                     fontFamily = Montserrat,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = if (modoRegistro) taxiViewModel.tr("Inicia sesión") else taxiViewModel.tr("Regístrate"),
                     fontFamily = Montserrat,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
                     color = AmarilloPrincipal
                 )
             }

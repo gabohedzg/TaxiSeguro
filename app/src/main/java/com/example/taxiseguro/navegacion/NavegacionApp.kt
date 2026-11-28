@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.taxiseguro.logica.TaxiViewModel
+import com.example.taxiseguro.pantallas.EcoAppScreen
 import com.example.taxiseguro.pantallas.acceso.PantallaAcceso
 import com.example.taxiseguro.pantallas.acceso.RolUsuario
 import com.example.taxiseguro.pantallas.administrador.PantallaAdmin
@@ -18,6 +19,7 @@ object Rutas {
     const val PASAJERO = "inicio_pasajero"
     const val CONDUCTOR = "inicio_conductor"
     const val ADMIN = "inicio_admin"
+    const val ECO_APP = "eco_app"
 }
 
 @Composable
@@ -39,7 +41,17 @@ fun NavegacionApp(
                         RolUsuario.ADMIN -> Rutas.ADMIN
                     }
                     navController.navigate(destino)
+                },
+                alAbrirEcoApp = {
+                    navController.navigate(Rutas.ECO_APP)
                 }
+            )
+        }
+
+        composable(Rutas.ECO_APP) {
+            EcoAppScreen(
+                navController = navController,
+                taxiViewModel = taxiViewModel
             )
         }
 
