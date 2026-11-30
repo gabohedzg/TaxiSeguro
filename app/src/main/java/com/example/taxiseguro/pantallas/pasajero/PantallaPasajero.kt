@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -437,6 +438,10 @@ private fun VistaInicioMapaUber(
                             Spacer(modifier = Modifier.height(14.dp))
 
                             taxiViewModel.lugaresDisponibles.take(2).forEach { lugar ->
+                                val latOrigen = 19.8925
+                                val lonOrigen = -100.4428
+                                val distReal = taxiViewModel.calcularDistanciaKm(latOrigen, lonOrigen, lugar.latitud, lugar.longitud)
+
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -469,7 +474,7 @@ private fun VistaInicioMapaUber(
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = "${lugar.direccion} • ${lugar.distanciaKm} km",
+                                            text = "${lugar.direccion} • $distReal km",
                                             fontFamily = Montserrat,
                                             fontWeight = FontWeight.Medium,
                                             fontSize = 13.sp,
@@ -599,6 +604,10 @@ private fun VistaInicioMapaUber(
                             }
 
                             filtrados.forEach { lugar ->
+                                val latOrigen = 19.8925
+                                val lonOrigen = -100.4428
+                                val distReal = taxiViewModel.calcularDistanciaKm(latOrigen, lonOrigen, lugar.latitud, lugar.longitud)
+
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -638,7 +647,7 @@ private fun VistaInicioMapaUber(
                                         )
                                     }
                                     Text(
-                                        text = "${lugar.distanciaKm} km",
+                                        text = "$distReal km",
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 13.sp,
@@ -1006,80 +1015,113 @@ private fun VistaInicioMapaUber(
                         PasoPanelMapa.CALIFICAR_CONDUCTOR -> {
                             val viaje = taxiViewModel.viajeActual
 
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = AmarilloPrincipal,
-                                    modifier = Modifier.size(48.dp)
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = taxiViewModel.tr("¡Viaje finalizado!"),
-                                    fontFamily = Montserrat,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 18.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "${taxiViewModel.tr("Total pagado: ")}$${viaje?.montoTotal?.toInt() ?: 65}.00 MXN (${taxiViewModel.tr(viaje?.metodoPago?.etiqueta ?: "Efectivo")})",
-                                    fontFamily = Montserrat,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                    color = AmarilloPrincipal
-                                )
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                Text(
-                                    text = "${taxiViewModel.tr("¿Cómo fue tu viaje con ")}${viaje?.conductorAsignado?.nombre ?: taxiViewModel.tr("tu conductor")}?",
-                                    fontFamily = Montserrat,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-
-                                Spacer(modifier = Modifier.height(10.dp))
-
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    for (i in 1..5) {
-                                        IconButton(onClick = { alCambiarEstrellas(i) }) {
-                                            Icon(
-                                                imageVector = if (i <= estrellas) Icons.Default.Star else Icons.Default.StarBorder,
-                                                contentDescription = "$i ${taxiViewModel.tr("estrellas")}",
-                                                tint = AmarilloPrincipal,
-                                                modifier = Modifier.size(36.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                Button(
-                                    onClick = {
-                                        taxiViewModel.calificarConductor(estrellas)
-                                        taxiViewModel.cerrarViajeYGuardar()
-                                        alCambiarPaso(PasoPanelMapa.COMPACTO_UBER)
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(52.dp),
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = AmarilloPrincipal,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary
-                                    )
+                            if (!taxiViewModel.conductorCalifico) {
+                                // --- PANTALLA DE ESPERA: EL CONDUCTOR AÚN NO CALIFICA ---
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
+                                    CircularProgressIndicator(color = AmarilloPrincipal)
+                                    Spacer(modifier = Modifier.height(16.dp))
                                     Text(
-                                        text = taxiViewModel.tr("Enviar calificación y terminar"),
+                                        text = taxiViewModel.tr("Esperando a que el conductor finalice el viaje..."),
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 15.sp
+                                        fontSize = 16.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign
+
+
+
+                                            .Center
                                     )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = taxiViewModel.tr("Podrás calificar en cuanto el conductor cierre la ruta."),
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 13.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            } else {
+                                // --- PANTALLA DE CALIFICACIÓN PARA EL PASAJERO ---
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = AmarilloPrincipal,
+                                        modifier = Modifier.size(48.dp)
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = taxiViewModel.tr("¡Viaje finalizado!"),
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 18.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = taxiViewModel.tr("Total pagado: ") + "$${viaje?.montoTotal?.toInt() ?: 65}.00 MXN (${taxiViewModel.tr(viaje?.metodoPago?.etiqueta ?: "")})",
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp,
+                                        color = AmarilloPrincipal
+                                    )
+
+                                    Spacer(modifier = Modifier.height(16.dp))
+
+                                    Text(
+                                        text = taxiViewModel.tr("¿Cómo fue tu viaje con ") + "${viaje?.conductorAsignado?.nombre ?: taxiViewModel.tr("tu conductor")}?",
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        for (i in 1..5) {
+                                            IconButton(onClick = { alCambiarEstrellas(i) }) {
+                                                Icon(
+                                                    imageVector = if (i <= estrellas) Icons.Default.Star else Icons.Default.StarBorder,
+                                                    contentDescription = "$i estrellas",
+                                                    tint = AmarilloPrincipal,
+                                                    modifier = Modifier.size(36.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(16.dp))
+
+                                    Button(
+                                        onClick = {
+                                            taxiViewModel.calificarConductor(estrellas)
+                                            taxiViewModel.cerrarViajeYGuardar()
+                                            alCambiarPaso(PasoPanelMapa.COMPACTO_UBER)
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(52.dp),
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = AmarilloPrincipal,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        )
+                                    ) {
+                                        Text(
+                                            text = taxiViewModel.tr("Enviar calificación y terminar"),
+                                            fontFamily = Montserrat,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 15.sp
+                                        )
+                                    }
                                 }
                             }
                         }

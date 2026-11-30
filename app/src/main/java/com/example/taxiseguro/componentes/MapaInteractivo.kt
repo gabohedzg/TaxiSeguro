@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch // IMPORTANTE: Importar launch
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
+import com.example.taxiseguro.BuildConfig
 
 private val CENTRO_MARAVATIO = LatLng(19.8928, -100.4421)
 
@@ -98,7 +99,7 @@ fun MapaInteractivoTaxi(
     LaunchedEffect(destinoSeleccionado) {
         if (destinoSeleccionado != null) {
 
-            val apiKey = "AIzaSyBw9ZG6tZww9a8438S-6BoEPqZ_-kRF1Rw"
+            val apiKey =BuildConfig.ROUTES_API_KEY
 
             val request = RoutesRequest(
                 origin = Waypoint(location = LocationLatLng(latLng = LatLngData(CENTRO_MARAVATIO.latitude, CENTRO_MARAVATIO.longitude))),

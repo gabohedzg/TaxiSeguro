@@ -375,7 +375,9 @@ class TaxiViewModel : ViewModel() {
 
     var viajeActual by mutableStateOf<Viaje?>(null)
         private set
-
+    // Variable para saber si el conductor ya calificó
+    var conductorCalifico by mutableStateOf(false)
+        private set
     val historialViajes = mutableStateListOf<Viaje>()
 
     fun calcularTarifa(distanciaKm: Double, factorCategoria: Double = 1.0): Double {
@@ -459,11 +461,13 @@ class TaxiViewModel : ViewModel() {
 
     fun calificarPasajero(estrellas: Int) {
         viajeActual = viajeActual?.copy(calificacionAlPasajero = estrellas)
+        conductorCalifico = true // <-- Marcamos que el conductor ya calificó
     }
 
     fun cerrarViajeYGuardar() {
         viajeActual?.let { historialViajes.add(0, it) }
         viajeActual = null
+        conductorCalifico = false // <-- Reiniciamos la variable para el próximo viaje
     }
 
     fun alternarEstadoConductor(idConductor: String) {

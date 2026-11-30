@@ -41,9 +41,8 @@ import com.example.taxiseguro.componentes.bordeLuminosoActivo
 import com.example.taxiseguro.componentes.clickConRebote
 import com.example.taxiseguro.componentes.ItemBarraOvalada
 import com.example.taxiseguro.componentes.MapaInteractivoTaxi
-import com.example.taxiseguro.logica.AppLanguage
 import com.example.taxiseguro.logica.TaxiViewModel
-import com.example.taxiseguro.logica.ThemeMode // IMPORTANTE: Importar ThemeMode
+import com.example.taxiseguro.logica.ThemeMode
 import com.example.taxiseguro.modelos.EstadoViaje
 import com.example.taxiseguro.ui.theme.*
 
@@ -101,7 +100,7 @@ fun PantallaConductor(
                                 errorPin = null
                                 taxiViewModel.iniciarRecorrido()
                             } else {
-                                errorPin = "El PIN no coincide ($pinReal)."
+                                errorPin = taxiViewModel.tr("El PIN no coincide ($pinReal).")
                             }
                         },
                         estrellasPasajero = estrellasAlPasajero,
@@ -152,7 +151,6 @@ fun PantallaConductor(
     }
 }
 
-//inicio y flujo del viaje
 @Composable
 private fun VistaInicioConductor(
     taxiViewModel: TaxiViewModel,
@@ -179,7 +177,7 @@ private fun VistaInicioConductor(
             .fillMaxSize()
             .statusBarsPadding()
     ) {
-        //parte de arriba del conductor
+        // 1. CABECERA SUPERIOR DEL CONDUCTOR
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -198,14 +196,14 @@ private fun VistaInicioConductor(
                     Icon(
                         imageVector = Icons.Default.DirectionsCar,
                         contentDescription = null,
-                        tint = Color.Black, // Contraste sobre amarillo
+                        tint = Color.Black,
                         modifier = Modifier.size(24.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = "${taxiViewModel.tr("Hola, ")}${conductorActual.nombre.substringBefore(" ")}",
+                        text = taxiViewModel.tr("Hola, ") + "${conductorActual.nombre.substringBefore(" ")}",
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp,
@@ -221,46 +219,24 @@ private fun VistaInicioConductor(
                 }
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.5.dp, AmarilloPrincipal, RoundedCornerShape(50))
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(1.5.dp, AmarilloPrincipal, RoundedCornerShape(50))
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                ) {
-                    Text(
-                        text = "${taxiViewModel.tr("Hoy: ")}$${gananciasHoy.toInt()} MXN",
-                        fontFamily = Montserrat,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.sp,
-                        color = AmarilloPrincipal
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(1.2.dp, AmarilloPrincipal, CircleShape)
-                        .clickable { taxiViewModel.cambiarIdioma() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Language,
-                        contentDescription = "Idioma",
-                        tint = AmarilloPrincipal,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                Text(
+                    text = taxiViewModel.tr("Hoy: ") + "$${gananciasHoy.toInt()} MXN",
+                    fontFamily = Montserrat,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 13.sp,
+                    color = AmarilloPrincipal
+                )
             }
         }
 
-        //mapa con navegacion
+        // 2. MAPA
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -312,7 +288,7 @@ private fun VistaInicioConductor(
                             text = if (viaje.estado == EstadoViaje.ACEPTADO) {
                                 viaje.origen
                             } else {
-                                "${taxiViewModel.tr("Hacia ")}${taxiViewModel.tr(viaje.destino)} (${viaje.distanciaKm} km)"
+                                taxiViewModel.tr("Hacia ") + "${viaje.destino} (${viaje.distanciaKm} km)"
                             },
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Medium,
@@ -326,7 +302,7 @@ private fun VistaInicioConductor(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // panel inferior
+        // 3. PANEL INFERIOR
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -362,11 +338,11 @@ private fun VistaInicioConductor(
                         .togetherWith(fadeOut(animationSpec = tween(180)))
                 },
                 label = "transicionPanelConductor"
-            ) { estado ->
+            ) { estadoViajeActual ->
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    when (estado) {
-                        // Sin viaje
-                        null, EstadoViaje.SIN_VIAJE -> {
+                    when {
+                        // ESTADO 1: SIN VIAJE
+                        viaje == null -> {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -470,468 +446,461 @@ private fun VistaInicioConductor(
                             }
                         }
 
-                        // nuevo viaje asignado
-                        EstadoViaje.SOLICITADO -> {
-                            if (viaje != null) {
+                        // ESTADO 2: NUEVO VIAJE ASIGNADO
+                        viaje.estado == EstadoViaje.SOLICITADO -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = taxiViewModel.tr("¡Nuevo Viaje Asignado!"),
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 18.sp,
+                                    color = AmarilloPrincipal
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "${viaje.distanciaKm} km",
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .bordeLuminosoActivo(activo = true, shape = RoundedCornerShape(16.dp), grosorActivo = 1.8.dp, elevacionGlow = 12.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .padding(16.dp)
+                            ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = taxiViewModel.tr("¡Nuevo Viaje Asignado!"),
+                                        text = "$${viaje.montoTotal.toInt()}.00 MXN",
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 18.sp,
                                         color = AmarilloPrincipal
                                     )
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(50))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                                    ) {
-                                        Text(
-                                            text = "${viaje.distanciaKm} km",
-                                            fontFamily = Montserrat,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
+                                    Text(
+                                        text = taxiViewModel.tr(viaje.metodoPago.etiqueta),
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = VerdeExito
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = taxiViewModel.tr("Tu ganancia neta (90%): ") + "$${viaje.gananciaConductor} MXN  •  " + taxiViewModel.tr("App (10%): ") + "$${viaje.comisionApp} MXN",
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.background)
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.TripOrigin,
+                                        contentDescription = null,
+                                        tint = AmarilloPrincipal,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column {
+                                        Text(taxiViewModel.tr("PUNTO DE PARTIDA"), fontSize = 10.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(viaje.origen, fontSize = 14.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                                     }
                                 }
-
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .bordeLuminosoActivo(activo = true, shape = RoundedCornerShape(16.dp), grosorActivo = 1.8.dp, elevacionGlow = 12.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        .padding(16.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "$${viaje.montoTotal.toInt()}.00 MXN",
-                                            fontFamily = Montserrat,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 18.sp,
-                                            color = AmarilloPrincipal
-                                        )
-                                        Text(
-                                            text = taxiViewModel.tr(viaje.metodoPago.etiqueta),
-                                            fontFamily = Montserrat,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp,
-                                            color = VerdeExito
-                                        )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.LocationOn,
+                                        contentDescription = null,
+                                        tint = AmarilloPrincipal,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column {
+                                        Text(taxiViewModel.tr("DESTINO"), fontSize = 10.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(viaje.destino, fontSize = 14.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                                     }
-                                    Spacer(modifier = Modifier.height(6.dp))
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = { taxiViewModel.rechazarViajeActual() },
+                                    modifier = Modifier
+                                        .weight(0.38f)
+                                        .height(52.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoError)
+                                ) {
                                     Text(
-                                        text = "${taxiViewModel.tr("Tu ganancia neta (90%):")} $${viaje.gananciaConductor} MXN  •  ${taxiViewModel.tr("App (10%):")} $${viaje.comisionApp} MXN",
+                                        text = taxiViewModel.tr("Rechazar"),
                                         fontFamily = Montserrat,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 13.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                Column(
+                                Button(
+                                    onClick = { taxiViewModel.aceptarViajeComoConductor(conductorActual.id) },
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(MaterialTheme.colorScheme.background)
-                                        .padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        .weight(0.62f)
+                                        .height(52.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = AmarilloPrincipal,
+                                        contentColor = Color.Black
+                                    )
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Default.TripOrigin,
-                                            contentDescription = null,
-                                            tint = AmarilloPrincipal,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Column {
-                                            Text(taxiViewModel.tr("PUNTO DE PARTIDA"), fontSize = 10.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            Text(taxiViewModel.tr(viaje.origen), fontSize = 14.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-                                        }
-                                    }
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Default.LocationOn,
-                                            contentDescription = null,
-                                            tint = AmarilloPrincipal,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Column {
-                                            Text(taxiViewModel.tr("DESTINO"), fontSize = 10.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            Text(taxiViewModel.tr(viaje.destino), fontSize = 14.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(14.dp))
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    OutlinedButton(
-                                        onClick = { taxiViewModel.rechazarViajeActual() },
-                                        modifier = Modifier
-                                            .weight(0.38f)
-                                            .height(52.dp),
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoError)
-                                    ) {
-                                        Text(
-                                            text = taxiViewModel.tr("Rechazar"),
-                                            fontFamily = Montserrat,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 13.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-
-                                    Button(
-                                        onClick = { taxiViewModel.aceptarViajeComoConductor(conductorActual.id) },
-                                        modifier = Modifier
-                                            .weight(0.62f)
-                                            .height(52.dp),
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = AmarilloPrincipal,
-                                            contentColor = Color.Black
-                                        )
-                                    ) {
-                                        Text(
-                                            text = taxiViewModel.tr("Aceptar Viaje"),
-                                            fontFamily = Montserrat,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 13.5.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                    Text(
+                                        text = taxiViewModel.tr("Aceptar Viaje"),
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 13.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
 
                         // ESTADO 3: VALIDACIÓN DEL PIN
-                        EstadoViaje.ACEPTADO -> {
-                            if (viaje != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "${taxiViewModel.tr("Pasajero: ")}${viaje.correoPasajero.substringBefore("@")}",
-                                            fontFamily = Montserrat,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 17.sp,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = taxiViewModel.tr("Ingresa el PIN del usuario para iniciar el viaje"),
-                                            fontFamily = Montserrat,
-                                            fontWeight = FontWeight.Medium,
-                                            fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    TextButton(
-                                        onClick = { alCambiarPin(viaje.pinSeguridad) },
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                                    ) {
-                                        Text(
-                                            text = "${taxiViewModel.tr("PIN: ")}${viaje.pinSeguridad}",
-                                            fontFamily = Montserrat,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 13.sp,
-                                            color = AmarilloPrincipal,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceEvenly
-                                ) {
-                                    for (i in 0..3) {
-                                        val digito = pinIngresado.getOrNull(i)?.toString() ?: "•"
-                                        val tieneValor = i < pinIngresado.length
-                                        Box(
-                                            modifier = Modifier
-                                                .size(56.dp)
-                                                .then(
-                                                    if (tieneValor) {
-                                                        Modifier.shadow(
-                                                            elevation = 12.dp,
-                                                            shape = RoundedCornerShape(14.dp),
-                                                            ambientColor = AmarilloPrincipal.copy(alpha = 0.35f),
-                                                            spotColor = AmarilloPrincipal.copy(alpha = 0.55f)
-                                                        )
-                                                    } else Modifier
-                                                )
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(
-                                                    brush = if (tieneValor) {
-                                                        Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant))
-                                                    } else {
-                                                        Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background))
-                                                    }
-                                                )
-                                                .border(
-                                                    width = if (tieneValor) 2.dp else 1.dp,
-                                                    brush = if (tieneValor) {
-                                                        Brush.linearGradient(listOf(AmarilloPrincipal, AmarilloSecundario))
-                                                    } else {
-                                                        Brush.linearGradient(listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
-                                                    },
-                                                    shape = RoundedCornerShape(14.dp)
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = digito,
-                                                fontFamily = Montserrat,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 18.sp,
-                                                color = if (tieneValor) AmarilloPrincipal else MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                OutlinedTextField(
-                                    value = pinIngresado,
-                                    onValueChange = alCambiarPin,
-                                    placeholder = {
-                                        Text("${taxiViewModel.tr("Escribe los 4 dígitos del PIN")} (${viaje.pinSeguridad})", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                                    singleLine = true,
-                                    textStyle = TextStyle(
+                        viaje.estado == EstadoViaje.ACEPTADO -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = taxiViewModel.tr("Pasajero: ") + "${viaje.correoPasajero.substringBefore("@")}",
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 16.sp,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    ),
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                        focusedBorderColor = AmarilloPrincipal,
-                                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                                    )
-                                )
-
-                                if (errorPin != null) {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = errorPin,
-                                        fontFamily = Montserrat,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        color = RojoError
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(14.dp))
-
-                                Button(
-                                    onClick = { alValidarPinEIniciar(viaje.pinSeguridad) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(54.dp),
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = AmarilloPrincipal,
-                                        contentColor = Color.Black
-                                    )
-                                ) {
-                                    Icon(imageVector = Icons.Default.LockOpen, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = taxiViewModel.tr("Verificar PIN e Iniciar Viaje"),
-                                        fontFamily = Montserrat,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 13.5.sp,
+                                        fontSize = 17.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                    Text(
+                                        text = taxiViewModel.tr("Ingresa el PIN del usuario para iniciar el viaje"),
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                TextButton(
+                                    onClick = { alCambiarPin(viaje.pinSeguridad) },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "PIN: ${viaje.pinSeguridad}",
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 13.sp,
+                                        color = AmarilloPrincipal,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
                             }
-                        }
 
-                        // viaje en curso
-                        EstadoViaje.EN_CAMINO -> {
-                            if (viaje != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column {
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                for (i in 0..3) {
+                                    val digito = pinIngresado.getOrNull(i)?.toString() ?: "•"
+                                    val tieneValor = i < pinIngresado.length
+                                    Box(
+                                        modifier = Modifier
+                                            .size(56.dp)
+                                            .then(
+                                                if (tieneValor) {
+                                                    Modifier.shadow(
+                                                        elevation = 12.dp,
+                                                        shape = RoundedCornerShape(14.dp),
+                                                        ambientColor = AmarilloPrincipal.copy(alpha = 0.35f),
+                                                        spotColor = AmarilloPrincipal.copy(alpha = 0.55f)
+                                                    )
+                                                } else Modifier
+                                            )
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(
+                                                brush = if (tieneValor) {
+                                                    Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant))
+                                                } else {
+                                                    Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background))
+                                                }
+                                            )
+                                            .border(
+                                                width = if (tieneValor) 2.dp else 1.dp,
+                                                brush = if (tieneValor) {
+                                                    Brush.linearGradient(listOf(AmarilloPrincipal, AmarilloSecundario))
+                                                } else {
+                                                    Brush.linearGradient(listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
+                                                },
+                                                shape = RoundedCornerShape(14.dp)
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
                                         Text(
-                                            text = taxiViewModel.tr("Viaje en curso"),
-                                            fontFamily = Montserrat,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 14.sp,
-                                            color = AmarilloPrincipal
-                                        )
-                                        Text(
-                                            text = taxiViewModel.tr(viaje.destino),
+                                            text = digito,
                                             fontFamily = Montserrat,
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 18.sp,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(VerdeExito.copy(alpha = 0.2f))
-                                            .border(1.dp, VerdeExito, RoundedCornerShape(10.dp))
-                                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                                    ) {
-                                        Text(
-                                            text = taxiViewModel.tr("Pago simulado OK"),
-                                            fontFamily = Montserrat,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 11.sp,
-                                            color = VerdeExito
+                                            color = if (tieneValor) AmarilloPrincipal else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
+                            }
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
-                                        .padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text("${taxiViewModel.tr("Monto del trayecto")} (${viaje.distanciaKm} km):", fontFamily = Montserrat, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text("$${viaje.montoTotal.toInt()}.00 MXN", fontFamily = Montserrat, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(taxiViewModel.tr("Comisión Taxi Seguro (10%):"), fontFamily = Montserrat, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text("-$${viaje.comisionApp} MXN", fontFamily = Montserrat, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = RojoError)
-                                    }
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(taxiViewModel.tr("Ganancia neta para ti (90%):"), fontFamily = Montserrat, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                                        Text("$${viaje.gananciaConductor} MXN", fontFamily = Montserrat, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = AmarilloPrincipal)
-                                    }
-                                }
+                            OutlinedTextField(
+                                value = pinIngresado,
+                                onValueChange = alCambiarPin,
+                                placeholder = {
+                                    Text(taxiViewModel.tr("Escribe los 4 dígitos del PIN") + " (${viaje.pinSeguridad})", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 16.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                ),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    focusedBorderColor = AmarilloPrincipal,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                                )
+                            )
 
-                                Spacer(modifier = Modifier.height(16.dp))
+                            if (errorPin != null) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = errorPin,
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = RojoError
+                                )
+                            }
 
-                                Button(
-                                    onClick = { taxiViewModel.finalizarViaje() },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(54.dp),
-                                    shape = RoundedCornerShape(50),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = AmarilloPrincipal,
-                                        contentColor = Color.Black
-                                    )
-                                ) {
-                                    Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = taxiViewModel.tr("Finalizar Viaje en Destino"),
-                                        fontFamily = Montserrat,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 13.5.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Button(
+                                onClick = { alValidarPinEIniciar(viaje.pinSeguridad) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(54.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AmarilloPrincipal,
+                                    contentColor = Color.Black
+                                )
+                            ) {
+                                Icon(imageVector = Icons.Default.LockOpen, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = taxiViewModel.tr("Verificar PIN e Iniciar Viaje"),
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 13.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
 
-                        // viaje finalizado
-                        EstadoViaje.FINALIZADO -> {
-                            if (viaje != null) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
+                        // ESTADO 4: VIAJE EN CURSO
+                        viaje.estado == EstadoViaje.EN_CAMINO -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
                                     Text(
-                                        text = taxiViewModel.tr("¡Viaje Finalizado!"),
+                                        text = taxiViewModel.tr("Viaje en curso"),
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 14.sp,
+                                        color = AmarilloPrincipal
+                                    )
+                                    Text(
+                                        text = viaje.destino,
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 18.sp,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(VerdeExito.copy(alpha = 0.2f))
+                                        .border(1.dp, VerdeExito, RoundedCornerShape(10.dp))
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
                                     Text(
-                                        text = "${taxiViewModel.tr("Cobrado: ")}$${viaje.montoTotal.toInt()}.00 MXN (${taxiViewModel.tr(viaje.metodoPago.etiqueta)}) • ${taxiViewModel.tr("Tu 90%: ")}$${viaje.gananciaConductor} MXN",
-                                        fontFamily = Montserrat,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        color = AmarilloPrincipal,
-                                        textAlign = TextAlign.Center
-                                    )
-
-                                    Spacer(modifier = Modifier.height(14.dp))
-
-                                    Text(
-                                        text = taxiViewModel.tr("Califica al pasajero"),
+                                        text = taxiViewModel.tr("Pago simulado OK"),
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 13.5.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        fontSize = 11.sp,
+                                        color = VerdeExito
                                     )
+                                }
+                            }
 
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(taxiViewModel.tr("Monto del trayecto") + " (${viaje.distanciaKm} km):", fontFamily = Montserrat, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("$${viaje.montoTotal.toInt()}.00 MXN", fontFamily = Montserrat, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(taxiViewModel.tr("Comisión Taxi Seguro (10%):"), fontFamily = Montserrat, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("-$${viaje.comisionApp} MXN", fontFamily = Montserrat, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = RojoError)
+                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(taxiViewModel.tr("Ganancia neta para ti (90%):"), fontFamily = Montserrat, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                                    Text("$${viaje.gananciaConductor} MXN", fontFamily = Montserrat, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = AmarilloPrincipal)
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            Button(
+                                onClick = { taxiViewModel.finalizarViaje() },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(54.dp),
+                                shape = RoundedCornerShape(50),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AmarilloPrincipal,
+                                    contentColor = Color.Black
+                                )
+                            ) {
+                                Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null)
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = taxiViewModel.tr("Finalizar Viaje en Destino"),
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 13.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        // ESTADO 5: VIAJE FINALIZADO
+                        viaje.estado == EstadoViaje.FINALIZADO -> {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = taxiViewModel.tr("¡Viaje Finalizado!"),
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 18.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = taxiViewModel.tr("Cobrado: ") + "$${viaje.montoTotal.toInt()}.00 MXN (${taxiViewModel.tr(viaje.metodoPago.etiqueta)}) • " + taxiViewModel.tr("Tu 90%: ") + "$${viaje.gananciaConductor} MXN",
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = AmarilloPrincipal,
+                                    textAlign = TextAlign.Center
+                                )
+
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                Text(
+                                    text = taxiViewModel.tr("Califica al pasajero"),
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 13.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     for (i in 1..5) {
                                         IconButton(onClick = { alCambiarEstrellas(i) }) {
                                             Icon(
                                                 imageVector = if (i <= estrellasPasajero) Icons.Default.Star else Icons.Default.StarBorder,
-                                                contentDescription = "$i ${taxiViewModel.tr("estrellas")}",
+                                                contentDescription = "$i estrellas",
                                                 tint = AmarilloPrincipal,
                                                 modifier = Modifier.size(34.dp)
                                             )
@@ -970,28 +939,40 @@ private fun VistaInicioConductor(
 
                                 Spacer(modifier = Modifier.height(16.dp))
 
-                                Button(
-                                    onClick = {
-                                        taxiViewModel.calificarPasajero(estrellasPasajero)
-                                        taxiViewModel.cerrarViajeYGuardar()
-                                        alTerminarFlujoViaje()
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(52.dp),
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = AmarilloPrincipal,
-                                        contentColor = Color.Black
-                                    )
-                                ) {
+                                // --- LÓGICA DE EVALUACIÓN DEL CONDUCTOR ---
+                                if (!taxiViewModel.conductorCalifico) {
+                                    Button(
+                                        onClick = {
+                                            taxiViewModel.calificarPasajero(estrellasPasajero)
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(52.dp),
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = AmarilloPrincipal,
+                                            contentColor = Color.Black
+                                        )
+                                    ) {
+                                        Text(
+                                            text = taxiViewModel.tr("Enviar calificación"),
+                                            fontFamily = Montserrat,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 13.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                } else {
                                     Text(
-                                        text = taxiViewModel.tr("Listo. Esperar siguiente viaje"),
+                                        text = taxiViewModel.tr("Calificación enviada. Esperando al pasajero..."),
                                         fontFamily = Montserrat,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 13.5.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        fontWeight = FontWeight.Bold,
+                                        color = AmarilloPrincipal,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp)
                                     )
                                 }
                             }
@@ -1002,9 +983,10 @@ private fun VistaInicioConductor(
         }
     }
 }
-}
 
-//solicitudes
+// =============================================================================
+// PESTAÑA 2: SOLICITUDES ENTRANTES REALES
+// =============================================================================
 @Composable
 private fun VistaSolicitudesConductor(
     taxiViewModel: TaxiViewModel,
@@ -1082,7 +1064,7 @@ private fun VistaSolicitudesConductor(
                     .padding(18.dp)
             ) {
                 Text(
-                    text = "${taxiViewModel.tr("Solicitud activa ")} (${viaje.estado.name})",
+                    text = taxiViewModel.tr("Solicitud activa") + " (${viaje.estado.name})",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 14.sp,
@@ -1090,14 +1072,14 @@ private fun VistaSolicitudesConductor(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "${taxiViewModel.tr("Destino: ")}${taxiViewModel.tr(viaje.destino)}",
+                    text = taxiViewModel.tr("Destino: ") + viaje.destino,
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 18.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "${taxiViewModel.tr("Origen: ")}${viaje.origen} • ${viaje.distanciaKm} km",
+                    text = taxiViewModel.tr("Origen: ") + "${viaje.origen} • ${viaje.distanciaKm} km",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
@@ -1105,7 +1087,7 @@ private fun VistaSolicitudesConductor(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "${taxiViewModel.tr("Tarifa: ")}$${viaje.montoTotal.toInt()} MXN  |  ${taxiViewModel.tr("Tu 90%: ")}$${viaje.gananciaConductor} MXN",
+                    text = taxiViewModel.tr("Tarifa: ") + "$${viaje.montoTotal.toInt()} MXN  |  " + taxiViewModel.tr("Tu 90%: ") + "$${viaje.gananciaConductor} MXN",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp,
@@ -1132,7 +1114,9 @@ private fun VistaSolicitudesConductor(
     }
 }
 
-//ganancias
+// =============================================================================
+// PESTAÑA 3: GANANCIAS Y DESGLOSE
+// =============================================================================
 @Composable
 private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
     val totalBruto = taxiViewModel.historialViajes.sumOf { it.montoTotal }
@@ -1194,7 +1178,7 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 12.sp,
-                color = Color.Black // Texto negro sobre fondo amarillo
+                color = Color.Black
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -1211,7 +1195,7 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${taxiViewModel.tr("Cobrado: ")}$${totalBruto.toInt()} MXN",
+                    text = taxiViewModel.tr("Cobrado: ") + "$${totalBruto.toInt()} MXN",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.5.sp,
@@ -1222,7 +1206,7 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${taxiViewModel.tr("Retención (10%): ")}-$${totalComisionApp} MXN",
+                    text = taxiViewModel.tr("Retención (10%): ") + "-$${totalComisionApp} MXN",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.5.sp,
@@ -1280,7 +1264,7 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
                         verticalAlignment = Alignment.Top
                     ) {
                         Text(
-                            text = taxiViewModel.tr(v.destino),
+                            text = v.destino,
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.sp,
@@ -1302,7 +1286,7 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Trayecto: $${v.montoTotal.toInt()} MXN (${taxiViewModel.tr(v.metodoPago.etiqueta)}) • Comisión 10%: -$${v.comisionApp} MXN",
+                        text = taxiViewModel.tr("Trayecto: ") + "$${v.montoTotal.toInt()} MXN (${taxiViewModel.tr(v.metodoPago.etiqueta)}) • " + taxiViewModel.tr("Comisión 10%: ") + "-$${v.comisionApp} MXN",
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.sp,
@@ -1314,7 +1298,9 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
     }
 }
 
-//cuenta u unidad del condcutor
+// =============================================================================
+// PESTAÑA 4: CUENTA Y UNIDAD DEL CONDUCTOR
+// =============================================================================
 @Composable
 private fun VistaCuentaConductor(
     taxiViewModel: TaxiViewModel,
@@ -1323,8 +1309,6 @@ private fun VistaCuentaConductor(
     alCerrarSesion: () -> Unit
 ) {
     val conductor = taxiViewModel.listaConductores.first()
-
-    // NUEVA VARIABLE PARA EL MENÚ DE TEMA
     var mostrarMenuTema by remember { mutableStateOf(false) }
 
     Column(
@@ -1350,7 +1334,7 @@ private fun VistaCuentaConductor(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "${taxiViewModel.tr("Calificación: ")}★ ${conductor.calificacion} (${conductor.viajesCompletados} ${taxiViewModel.tr("viajes")})",
+                    text = taxiViewModel.tr("Calificación: ") + "★ ${conductor.calificacion} (${conductor.viajesCompletados} ${taxiViewModel.tr("viajes")})",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
@@ -1391,9 +1375,9 @@ private fun VistaCuentaConductor(
                 fontSize = 16.sp,
                 color = AmarilloPrincipal
             )
-            Text("${taxiViewModel.tr("Vehículo: ")}${conductor.modeloAuto}", fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-            Text("${taxiViewModel.tr("Placas: ")}${conductor.placas}", fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-            Text("${taxiViewModel.tr("Teléfono: ")}${conductor.telefono}", fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(taxiViewModel.tr("Vehículo: ") + conductor.modeloAuto, fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(taxiViewModel.tr("Placas: ") + conductor.placas, fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(taxiViewModel.tr("Teléfono: ") + conductor.telefono, fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(
                 text = taxiViewModel.tr("Observación del Administrador:"),
@@ -1413,7 +1397,7 @@ private fun VistaCuentaConductor(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // menu del tema
+        // ---------------- INICIO DEL MENÚ DE TEMA ----------------
         Box(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
@@ -1491,68 +1475,7 @@ private fun VistaCuentaConductor(
                 }
             }
         }
-        // fin del menu
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // menu de idioma
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
-                .clickable { taxiViewModel.cambiarIdioma() }
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Language,
-                    contentDescription = "Idioma",
-                    tint = AmarilloPrincipal,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = taxiViewModel.tr("Idioma"),
-                    fontFamily = Montserrat,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = if (taxiViewModel.idiomaActual == AppLanguage.ESPANOL) "Español" else "English",
-                    fontFamily = Montserrat,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(1.dp, AmarilloPrincipal, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Language,
-                    contentDescription = null,
-                    tint = AmarilloPrincipal,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
+        // ---------------- FIN DEL MENÚ DE TEMA ----------------
 
         Spacer(modifier = Modifier.height(24.dp))
 
