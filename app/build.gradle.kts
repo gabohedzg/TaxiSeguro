@@ -58,4 +58,7 @@ dependencies {
     implementation("com.google.maps.android:maps-compose:6.4.1")
     implementation("com.google.android.gms:play-services-location:21.2.0")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation("com.google.maps.android:android-maps-utils:3.8.2")
 }

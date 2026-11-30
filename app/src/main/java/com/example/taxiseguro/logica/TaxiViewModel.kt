@@ -10,6 +10,7 @@ import com.example.taxiseguro.modelos.*
 import com.example.taxiseguro.pantallas.acceso.RolUsuario
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import android.location.Location
 
 
 enum class ThemeMode(val label: String) {
@@ -22,6 +23,12 @@ enum class AppLanguage {
     ENGLISH
 }
 class TaxiViewModel : ViewModel() {
+    fun calcularDistanciaKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val results = FloatArray(1)
+        Location.distanceBetween(lat1, lon1, lat2, lon2, results)
+        // results[0] viene en metros, lo pasamos a kilómetros y redondeamos a 1 decimal
+        return (results[0] / 1000.0 * 10).roundToInt() / 10.0
+    }
     // Variables para el idioma
     var idiomaActual by mutableStateOf(AppLanguage.ESPANOL)
         private set
@@ -317,11 +324,11 @@ class TaxiViewModel : ViewModel() {
     }
 
     val lugaresDisponibles = listOf(
-        LugarMaravatio("Jardín Juárez (Centro)", "Calle Madero s/n, Centro", 2.4, 0.48f, 0.42f),
-        LugarMaravatio("Parque Melchor Ocampo", "Av. Leona Vicario, Maravatío", 3.5, 0.68f, 0.28f),
-        LugarMaravatio("Central de Autobuses", "Blvd. Lázaro Cárdenas 120", 4.2, 0.28f, 0.65f),
-        LugarMaravatio("Hospital General Maravatío", "Carr. Maravatío - Morelia", 5.8, 0.75f, 0.70f),
-        LugarMaravatio("Colonia San José", "Av. Principal Col. San José", 3.1, 0.35f, 0.32f)
+        LugarMaravatio("Jardín Juárez (Centro)", "Calle Madero s/n, Centro", 19.8925, -100.4428, 2.4, 0.48f, 0.42f),
+        LugarMaravatio("Parque Melchor Ocampo", "Av. Leona Vicario, Maravatío", 19.8950, -100.4400, 3.5, 0.68f, 0.28f),
+        LugarMaravatio("Central de Autobuses", "Blvd. Lázaro Cárdenas 120", 19.8850, -100.4500, 4.2, 0.28f, 0.65f),
+        LugarMaravatio("Hospital General Maravatío", "Carr. Maravatío - Morelia", 19.9000, -100.4350, 5.8, 0.75f, 0.70f),
+        LugarMaravatio("Colonia San José", "Av. Principal Col. San José", 19.8880, -100.4450, 3.1, 0.35f, 0.32f)
     )
 
     val listaConductores = mutableStateListOf(

@@ -18,14 +18,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.LocationServices
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.PolyUtil
 import com.google.maps.android.compose.*
+import com.example.taxiseguro.logica.*
 import com.example.taxiseguro.modelos.Conductor
 import com.example.taxiseguro.modelos.LugarMaravatio
 import com.example.taxiseguro.ui.theme.AmarilloPrincipal
+import kotlinx.coroutines.launch // IMPORTANTE: Importar launch
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
 
-// Coordenadas Maravas
 private val CENTRO_MARAVATIO = LatLng(19.8928, -100.4421)
 
 @Composable
@@ -36,11 +42,18 @@ fun MapaInteractivoTaxi(
     enViajeActivo: Boolean = false
 ) {
     val context = LocalContext.current
+
+    // 1. CREAMOS EL COROUTINE SCOPE
+    val coroutineScope = rememberCoroutineScope()
+
     val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(CENTRO_MARAVATIO, 14f)
+        position = CameraPosition.Builder()
+            .target(CENTRO_MARAVATIO)
+            .zoom(15f)
+            .tilt(45f)
+            .build()
     }
 
-    // Saber si tenemos el permiso a la ubicacion
     var tienePermisoUbicacion by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(
@@ -50,28 +63,78 @@ fun MapaInteractivoTaxi(
         )
     }
 
-    // Pedir la autorizacion si no la tiene
     val lanzadorPermiso = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { esConcedido ->
-        tienePermisoUbicacion = esConcedido
-    }
+    ) { esConcedido -> tienePermisoUbicacion = esConcedido }
 
-    //obtener la ubicacion GPS
     LaunchedEffect(tienePermisoUbicacion) {
         if (tienePermisoUbicacion) {
             val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
-
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
                 fusedLocationClient.lastLocation.addOnSuccessListener { location ->
                     location?.let {
                         val userLatLng = LatLng(it.latitude, it.longitude)
-                        cameraPositionState.move(
-                            com.google.android.gms.maps.CameraUpdateFactory.newLatLngZoom(userLatLng, 15f)
-                        )
+                        // 2. ENVOLVEMOS EL ANIMATE CON COROUTINE SCOPE
+                        coroutineScope.launch {
+                            cameraPositionState.animate(
+                                update = CameraUpdateFactory.newCameraPosition(
+                                    CameraPosition.Builder()
+                                        .target(userLatLng)
+                                        .zoom(16f)
+                                        .tilt(45f)
+                                        .build()
+                                ),
+                                durationMs = 1000
+                            )
+                        }
                     }
                 }
             }
+        }
+    }
+
+    var rutaPuntos by remember { mutableStateOf<List<LatLng>>(emptyList()) }
+
+    LaunchedEffect(destinoSeleccionado) {
+        if (destinoSeleccionado != null) {
+
+            val apiKey = "AIzaSyBw9ZG6tZww9a8438S-6BoEPqZ_-kRF1Rw"
+
+            val request = RoutesRequest(
+                origin = Waypoint(location = LocationLatLng(latLng = LatLngData(CENTRO_MARAVATIO.latitude, CENTRO_MARAVATIO.longitude))),
+                destination = Waypoint(location = LocationLatLng(latLng = LatLngData(destinoSeleccionado.latitud, destinoSeleccionado.longitud)))
+            )
+
+            RetrofitClient.routesApiService.computeRoutes(apiKey, body = request)
+                .enqueue(object : Callback<RoutesResponse> {
+                    override fun onResponse(call: Call<RoutesResponse>, response: Response<RoutesResponse>) {
+                        if (response.isSuccessful) {
+                            val encodedPolyline = response.body()?.routes?.firstOrNull()?.polyline?.encodedPolyline
+                            if (encodedPolyline != null) {
+                                rutaPuntos = PolyUtil.decode(encodedPolyline)
+
+                                // 3. ENVOLVEMOS EL ANIMATE CON COROUTINE SCOPE
+                                coroutineScope.launch {
+                                    cameraPositionState.animate(
+                                        update = CameraUpdateFactory.newCameraPosition(
+                                            CameraPosition.Builder()
+                                                .target(LatLng(destinoSeleccionado.latitud, destinoSeleccionado.longitud))
+                                                .zoom(15f)
+                                                .tilt(50f)
+                                                .build()
+                                        ),
+                                        durationMs = 1500
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    override fun onFailure(call: Call<RoutesResponse>, t: Throwable) {
+                        // Error
+                    }
+                })
+        } else {
+            rutaPuntos = emptyList()
         }
     }
 
@@ -85,10 +148,10 @@ fun MapaInteractivoTaxi(
             ),
             uiSettings = MapUiSettings(
                 zoomControlsEnabled = false,
-                myLocationButtonEnabled = false
+                myLocationButtonEnabled = false,
+                tiltGesturesEnabled = true
             )
         ) {
-            // Dibujar los taxis
             conductores.filter { it.activo }.forEach { conductor ->
                 val taxiPos = LatLng(
                     19.8928 + (conductor.posY * 0.01),
@@ -101,26 +164,24 @@ fun MapaInteractivoTaxi(
                 )
             }
 
-            // Dibujar el destino
             destinoSeleccionado?.let { destino ->
-                val puntoDestino = LatLng(
-                    19.8928 + (destino.coordY * 0.01),
-                    -100.4421 + (destino.coordX * 0.01)
-                )
+                val puntoDestino = LatLng(destino.latitud, destino.longitud)
                 Marker(
                     state = rememberMarkerState(position = puntoDestino),
                     title = destino.nombre,
                     snippet = destino.direccion
                 )
-                Polyline(
-                    points = listOf(CENTRO_MARAVATIO, puntoDestino),
-                    color = AmarilloPrincipal,
-                    width = 10f
-                )
+
+                if (rutaPuntos.isNotEmpty()) {
+                    Polyline(
+                        points = rutaPuntos,
+                        color = AmarilloPrincipal,
+                        width = 12f
+                    )
+                }
             }
         }
 
-        // Botón para pedir el permiso si no está concedido
         if (!tienePermisoUbicacion) {
             Box(
                 modifier = Modifier

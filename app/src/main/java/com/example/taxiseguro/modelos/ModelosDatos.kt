@@ -6,7 +6,27 @@ data class CuentaUsuario(
     val nombre: String,
     val correo: String,
     val contrasena: String,
-    val rol: RolUsuario
+    val rol: RolUsuario,
+    val telefono: String = "4471234567"
+)
+
+data class LugarMaravatio(
+    val nombre: String,
+    val direccion: String,
+    val latitud: Double = 19.8925,
+    val longitud: Double = -100.4428,
+    val distanciaKm: Double = 0.0,
+    val coordX: Float = 0.5f,
+    val coordY: Float = 0.5f
+)
+
+val lugaresDisponibles = listOf(
+    // Usamos coordenadas reales aproximadas de Maravatío
+    LugarMaravatio("Jardín Juárez (Centro)", "Calle Madero s/n, Centro", 19.8925, -100.4428, 2.4, 0.48f, 0.42f),
+    LugarMaravatio("Parque Melchor Ocampo", "Av. Leona Vicario, Maravatío", 19.8950, -100.4400, 3.5, 0.68f, 0.28f),
+    LugarMaravatio("Central de Autobuses", "Blvd. Lázaro Cárdenas 120", 19.8850, -100.4500, 4.2, 0.28f, 0.65f),
+    LugarMaravatio("Hospital General Maravatío", "Carr. Maravatío - Morelia", 19.9000, -100.4350, 5.8, 0.75f, 0.70f),
+    LugarMaravatio("Colonia San José", "Av. Principal Col. San José", 19.8880, -100.4450, 3.1, 0.35f, 0.32f)
 )
 
 enum class EstadoViaje {
@@ -22,14 +42,6 @@ enum class MetodoPago(val etiqueta: String) {
     TRANSFERENCIA("Transferencia SPEI"),
     EFECTIVO("Efectivo")
 }
-
-data class LugarMaravatio(
-    val nombre: String,
-    val direccion: String,
-    val distanciaKm: Double,
-    val coordX: Float,
-    val coordY: Float
-)
 
 data class Conductor(
     val id: String,

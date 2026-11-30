@@ -650,6 +650,9 @@ private fun VistaInicioMapaUber(
 
                         PasoPanelMapa.ELEGIR_CATEGORIA_Y_PAGO -> {
                             val destino = destinoElegido ?: taxiViewModel.lugaresDisponibles.first()
+                            val latOrigen = 19.8925
+                            val lonOrigen = -100.4428
+                            val distanciaReal = taxiViewModel.calcularDistanciaKm(latOrigen, lonOrigen, destino.latitud, destino.longitud)
 
                             Text(
                                 text = taxiViewModel.tr("Elige cómo viajar"),
@@ -659,7 +662,7 @@ private fun VistaInicioMapaUber(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${taxiViewModel.tr("Ruta hacia ")}${taxiViewModel.tr(destino.nombre)} (${destino.distanciaKm} km)",
+                                text = "${taxiViewModel.tr("Ruta hacia ")}${taxiViewModel.tr(destino.nombre)} ($distanciaReal km)",
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 13.sp,
@@ -670,7 +673,7 @@ private fun VistaInicioMapaUber(
 
                             categorias.forEach { cat ->
                                 val seleccionada = cat.nombre == categoriaSeleccionada.nombre
-                                val precioCalculado = taxiViewModel.calcularTarifa(destino.distanciaKm, cat.factorPrecio)
+                                val precioCalculado = taxiViewModel.calcularTarifa(distanciaReal, cat.factorPrecio)
 
                                 Row(
                                     modifier = Modifier
@@ -789,7 +792,7 @@ private fun VistaInicioMapaUber(
                             Spacer(modifier = Modifier.height(14.dp))
 
                             val montoFinal = taxiViewModel.calcularTarifa(
-                                destino.distanciaKm,
+                                distanciaReal,
                                 categoriaSeleccionada.factorPrecio
                             )
 
@@ -799,7 +802,7 @@ private fun VistaInicioMapaUber(
                                         origen = "Av. Leona Vicario, Maravatío",
                                         destino = destino.nombre,
                                         categoriaTaxi = categoriaSeleccionada.nombre,
-                                        distanciaKm = destino.distanciaKm,
+                                        distanciaKm = distanciaReal,
                                         montoTotal = montoFinal,
                                         metodoPago = metodoPago
                                     )
