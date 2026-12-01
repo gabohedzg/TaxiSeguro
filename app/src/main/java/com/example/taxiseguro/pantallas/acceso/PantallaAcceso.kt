@@ -410,6 +410,56 @@ fun PantallaAcceso(
                         cursorColor = AmarilloPrincipal
                     )
                 )
+
+                // NUEVO: Selector de Rol para el Registro
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = taxiViewModel.tr("¿Qué tipo de cuenta deseas crear?"),
+                    fontFamily = Montserrat,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.Start)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    // Solo mostramos Pasajero y Conductor, el Admin no se registra solo
+                    val rolesDisponibles = listOf(RolUsuario.PASAJERO, RolUsuario.CONDUCTOR)
+                    rolesDisponibles.forEach { rol ->
+                        val isSelected = rolSeleccionado == rol
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 4.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isSelected) AmarilloPrincipal.copy(alpha = 0.2f)
+                                    else MaterialTheme.colorScheme.surface
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (isSelected) AmarilloPrincipal else MaterialTheme.colorScheme.outlineVariant,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                .clickable { rolSeleccionado = rol }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = taxiViewModel.tr(rol.titulo),
+                                fontFamily = Montserrat,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 12.sp,
+                                color = if (isSelected) AmarilloPrincipal else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
@@ -588,35 +638,41 @@ fun PantallaAcceso(
 
             Spacer(modifier = Modifier.height(22.dp))
 
+            // AQUI ESTA EL BOTON ACTUALIZADO CON FIREBASE
             Button(
                 onClick = {
                     if (correo.isBlank() || contrasena.isBlank()) {
                         mensajeError = taxiViewModel.tr("Completa tu correo y contraseña para continuar.")
                         return@Button
                     }
+
                     if (modoRegistro) {
-                        val rolRegistrado = taxiViewModel.registrarCuentaPorCorreo(
+                        // AQUI PASAMOS EL ROL SELECCIONADO
+                        taxiViewModel.registrarCuentaPorCorreo(
                             nombre = nombre,
                             correo = correo,
-                            contrasena = contrasena
+                            contrasena = contrasena,
+                            rol = rolSeleccionado, // <--- NUEVO PARÁMETRO
+                            alExito = { rolRegistrado ->
+                                rolSeleccionado = rolRegistrado
+                                alIniciarSesionExitoso(rolRegistrado)
+                            },
+                            alError = { mensaje ->
+                                mensajeError = mensaje // Muestra el error real de Firebase
+                            }
                         )
-                        if (rolRegistrado != null) {
-                            rolSeleccionado = rolRegistrado
-                            alIniciarSesionExitoso(rolRegistrado)
-                        } else {
-                            mensajeError = taxiViewModel.tr("Este correo ya está registrado.")
-                        }
                     } else {
-                        val rolDetectado = taxiViewModel.autenticarPorCorreo(
+                        taxiViewModel.autenticarPorCorreo(
                             correo = correo,
-                            contrasena = contrasena
+                            contrasena = contrasena,
+                            alExito = { rolDetectado ->
+                                rolSeleccionado = rolDetectado
+                                alIniciarSesionExitoso(rolDetectado)
+                            },
+                            alError = { mensaje ->
+                                mensajeError = mensaje // Muestra el error real de Firebase
+                            }
                         )
-                        if (rolDetectado != null) {
-                            rolSeleccionado = rolDetectado
-                            alIniciarSesionExitoso(rolDetectado)
-                        } else {
-                            mensajeError = taxiViewModel.tr("Correo o contraseña incorrectos.")
-                        }
                     }
                 },
                 modifier = Modifier

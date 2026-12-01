@@ -11,7 +11,9 @@ import com.example.taxiseguro.pantallas.acceso.RolUsuario
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import android.location.Location
-
+// IMPORTAMOS FIREBASE
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 
 enum class ThemeMode(val label: String) {
     SYSTEM("Predeterminado del sistema"),
@@ -45,7 +47,7 @@ class TaxiViewModel : ViewModel() {
             textoEspanol
         }
     }
-//Variables para el tema
+    //Variables para el tema
     var themeMode by mutableStateOf(ThemeMode.SYSTEM)
         private set
 
@@ -53,7 +55,12 @@ class TaxiViewModel : ViewModel() {
         themeMode = nuevoModo
     }
 
-   //Logica de la app
+    // Instancia de Firebase Auth
+    private val auth = FirebaseAuth.getInstance()
+    // NUEVO: Instancia de Firestore
+    private val db = FirebaseFirestore.getInstance()
+
+    //Logica de la app
     fun registrarNuevoConductor(
         nombre: String,
         modeloAuto: String,
@@ -144,7 +151,7 @@ class TaxiViewModel : ViewModel() {
     var rolActual by mutableStateOf(RolUsuario.PASAJERO)
         private set
 
- //Billetera
+    //Billetera
     var saldoTaxiCash by mutableDoubleStateOf(180.0)
         private set
 
@@ -210,7 +217,7 @@ class TaxiViewModel : ViewModel() {
         }
     }
 
-//Reportes de problemas para el admin
+    //Reportes de problemas para el admin
     val listaReportes = mutableStateListOf<ReporteProblema>()
 
     fun enviarReporteProblema(
@@ -252,18 +259,52 @@ class TaxiViewModel : ViewModel() {
         }
     }
 
-    fun autenticarPorCorreo(correo: String, contrasena: String): RolUsuario? {
-        val cuenta = cuentasRegistradas.find {
-            it.correo.equals(correo.trim(), ignoreCase = true) &&
-                    it.contrasena == contrasena
-        }
-        return if (cuenta != null) {
-            usuarioActual = cuenta
-            rolActual = cuenta.rol
-            cuenta.rol
-        } else {
-            null
-        }
+    // --- FUNCIÓN ACTUALIZADA CON FIREBASE ---
+    fun autenticarPorCorreo(
+        correo: String,
+        contrasena: String,
+        alExito: (RolUsuario) -> Unit,
+        alError: (String) -> Unit
+    ) {
+        auth.signInWithEmailAndPassword(correo.trim(), contrasena)
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    val uid = auth.currentUser?.uid
+                    if (uid != null) {
+                        // Buscar el rol en Firestore
+                        db.collection("usuarios").document(uid).get()
+                            .addOnSuccessListener { document ->
+                                if (document != null && document.exists()) {
+                                    val rolString = document.getString("rol") ?: "PASAJERO"
+                                    val nombreReal = document.getString("nombre") ?: "Usuario"
+
+                                    val rolDetectado = try {
+                                        RolUsuario.valueOf(rolString)
+                                    } catch (e: Exception) {
+                                        RolUsuario.PASAJERO
+                                    }
+
+                                    rolActual = rolDetectado
+                                    usuarioActual = CuentaUsuario(
+                                        nombre = nombreReal,
+                                        correo = correo.trim(),
+                                        contrasena = "",
+                                        rol = rolDetectado
+                                    )
+
+                                    alExito(rolDetectado)
+                                } else {
+                                    alError("No se encontró el perfil del usuario en la base de datos.")
+                                }
+                            }
+                            .addOnFailureListener { e ->
+                                alError("Error al leer Firestore: ${e.message}")
+                            }
+                    }
+                } else {
+                    alError(task.exception?.message ?: "Error al iniciar sesión")
+                }
+            }
     }
 
     fun autenticarUsuario(correo: String, contrasena: String, rol: RolUsuario): Boolean {
@@ -281,24 +322,49 @@ class TaxiViewModel : ViewModel() {
         }
     }
 
-    fun registrarCuentaPorCorreo(nombre: String, correo: String, contrasena: String): RolUsuario? {
-        val limpio = correo.trim()
-        val yaExiste = cuentasRegistradas.any {
-            it.correo.equals(limpio, ignoreCase = true)
-        }
-        if (yaExiste) return null
+    // --- FUNCIÓN ACTUALIZADA CON FIREBASE ---
+    fun registrarCuentaPorCorreo(
+        nombre: String,
+        correo: String,
+        contrasena: String,
+        rol: RolUsuario, // NUEVO: Recibimos el rol explícitamente
+        alExito: (RolUsuario) -> Unit,
+        alError: (String) -> Unit
+    ) {
+        auth.createUserWithEmailAndPassword(correo.trim(), contrasena)
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    val uid = auth.currentUser?.uid
+                    val nueva = CuentaUsuario(
+                        nombre = nombre.ifBlank { rol.titulo },
+                        correo = correo.trim(),
+                        contrasena = contrasena,
+                        rol = rol
+                    )
 
-        val rolDetectado = detectarRolPorCorreo(limpio)
-        val nueva = CuentaUsuario(
-            nombre = nombre.ifBlank { rolDetectado.titulo },
-            correo = limpio,
-            contrasena = contrasena,
-            rol = rolDetectado
-        )
-        cuentasRegistradas.add(nueva)
-        usuarioActual = nueva
-        rolActual = rolDetectado
-        return rolDetectado
+                    if (uid != null) {
+                        // Guardar en Firestore
+                        val usuarioData = hashMapOf(
+                            "nombre" to nueva.nombre,
+                            "correo" to nueva.correo,
+                            "rol" to rol.name
+                        )
+
+                        db.collection("usuarios").document(uid).set(usuarioData)
+                            .addOnSuccessListener {
+                                cuentasRegistradas.add(nueva)
+                                usuarioActual = nueva
+                                rolActual = rol
+                                alExito(rol)
+                            }
+                            .addOnFailureListener { e ->
+                                alError("Error al guardar en Firestore: ${e.message}")
+                            }
+                    }
+                } else {
+                    alError(task.exception?.message ?: "Error al registrar usuario")
+                }
+            }
     }
 
     fun registrarNuevaCuenta(nombre: String, correo: String, contrasena: String, rol: RolUsuario): Boolean {
@@ -321,6 +387,35 @@ class TaxiViewModel : ViewModel() {
 
     fun obtenerCuentaPorDefecto(rol: RolUsuario): CuentaUsuario {
         return cuentasRegistradas.first { it.rol == rol }
+    }
+
+    // NUEVO: Verificar sesión activa al abrir la app
+    fun verificarSesionActiva(alTerminar: (Boolean, RolUsuario?) -> Unit) {
+        val currentUser = auth.currentUser
+        if (currentUser != null) {
+            db.collection("usuarios").document(currentUser.uid).get()
+                .addOnSuccessListener { document ->
+                    if (document.exists()) {
+                        val rolString = document.getString("rol") ?: "PASAJERO"
+                        val rol = try { RolUsuario.valueOf(rolString) } catch (e: Exception) { RolUsuario.PASAJERO }
+                        rolActual = rol
+                        usuarioActual = CuentaUsuario(
+                            nombre = document.getString("nombre") ?: "Usuario",
+                            correo = currentUser.email ?: "",
+                            contrasena = "",
+                            rol = rol
+                        )
+                        alTerminar(true, rol)
+                    } else {
+                        alTerminar(false, null)
+                    }
+                }
+                .addOnFailureListener {
+                    alTerminar(false, null)
+                }
+        } else {
+            alTerminar(false, null)
+        }
     }
 
     val lugaresDisponibles = listOf(

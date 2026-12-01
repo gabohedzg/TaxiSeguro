@@ -1,6 +1,16 @@
 package com.example.taxiseguro.navegacion
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -13,6 +23,7 @@ import com.example.taxiseguro.pantallas.acceso.RolUsuario
 import com.example.taxiseguro.pantallas.administrador.PantallaAdmin
 import com.example.taxiseguro.pantallas.conductor.PantallaConductor
 import com.example.taxiseguro.pantallas.pasajero.PantallaPasajero
+import com.example.taxiseguro.ui.theme.AmarilloPrincipal
 
 object Rutas {
     const val ACCESO = "acceso"
@@ -27,6 +38,39 @@ fun NavegacionApp(
     navController: NavHostController = rememberNavController(),
     taxiViewModel: TaxiViewModel = viewModel()
 ) {
+    // Estado para saber si estamos comprobando la sesión inicial
+    var comprobandoSesion by remember { mutableStateOf(true) }
+
+    // Este bloque se ejecuta una sola vez al abrir la app
+    LaunchedEffect(Unit) {
+        taxiViewModel.verificarSesionActiva { isActive, rol ->
+            comprobandoSesion = false
+            if (isActive && rol != null) {
+                val destino = when (rol) {
+                    RolUsuario.PASAJERO -> Rutas.PASAJERO
+                    RolUsuario.CONDUCTOR -> Rutas.CONDUCTOR
+                    RolUsuario.ADMIN -> Rutas.ADMIN
+                }
+                // Mandamos al usuario a su pantalla y borramos el historial de navegación
+                navController.navigate(destino) {
+                    popUpTo(Rutas.ACCESO) { inclusive = true }
+                }
+            }
+        }
+    }
+
+    // Mientras Firebase responde, mostramos un indicador de carga
+    if (comprobandoSesion) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = AmarilloPrincipal)
+        }
+        return // No dibujamos el NavHost hasta saber el resultado
+    }
+
+    // Si no hay sesión activa (o terminó de comprobar), mostramos las pantallas normales
     NavHost(
         navController = navController,
         startDestination = Rutas.ACCESO
@@ -40,7 +84,10 @@ fun NavegacionApp(
                         RolUsuario.CONDUCTOR -> Rutas.CONDUCTOR
                         RolUsuario.ADMIN -> Rutas.ADMIN
                     }
-                    navController.navigate(destino)
+                    // IMPORTANTE: popUpTo(...) limpia la pila para que no puedan volver al Login
+                    navController.navigate(destino) {
+                        popUpTo(Rutas.ACCESO) { inclusive = true }
+                    }
                 },
                 alAbrirEcoApp = {
                     navController.navigate(Rutas.ECO_APP)
@@ -59,7 +106,10 @@ fun NavegacionApp(
             PantallaPasajero(
                 taxiViewModel = taxiViewModel,
                 alCerrarSesion = {
-                    navController.popBackStack(Rutas.ACCESO, inclusive = false)
+                    // Al cerrar sesión, volvemos al login y borramos todo el historial
+                    navController.navigate(Rutas.ACCESO) {
+                        popUpTo(0) { inclusive = true }
+                    }
                 }
             )
         }
@@ -68,7 +118,9 @@ fun NavegacionApp(
             PantallaConductor(
                 taxiViewModel = taxiViewModel,
                 alCerrarSesion = {
-                    navController.popBackStack(Rutas.ACCESO, inclusive = false)
+                    navController.navigate(Rutas.ACCESO) {
+                        popUpTo(0) { inclusive = true }
+                    }
                 }
             )
         }
@@ -77,7 +129,9 @@ fun NavegacionApp(
             PantallaAdmin(
                 taxiViewModel = taxiViewModel,
                 alCerrarSesion = {
-                    navController.popBackStack(Rutas.ACCESO, inclusive = false)
+                    navController.navigate(Rutas.ACCESO) {
+                        popUpTo(0) { inclusive = true }
+                    }
                 }
             )
         }

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1047427352933",
+    "project_id": "taxiseguro-6a419",
+    "storage_bucket": "taxiseguro-6a419.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1047427352933:android:9e28060922f0781c04398c",
+        "android_client_info": {
+          "package_name": "com.example.taxiseguro"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB5Yd4hpoumsZCux8j-Ilu6EKo9XcwJT7o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
