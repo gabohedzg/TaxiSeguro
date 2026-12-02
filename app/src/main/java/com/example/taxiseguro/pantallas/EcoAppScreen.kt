@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,9 +35,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.example.taxiseguro.R
-import com.example.taxiseguro.componentes.rememberFotoHorizontal
-import com.example.taxiseguro.componentes.rememberFotoNormalExif
 import com.example.taxiseguro.logica.TaxiViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // Foto individual
@@ -52,6 +51,9 @@ data class GaleriaCompanero(
     val nombreAutor: String,
     val fotos: List<EcoFoto>
 )
+
+// Intervalo entre fotos del carrusel automatico
+private const val AUTO_ADVANCE_MS = 4_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,7 +119,11 @@ fun EcoAppScreen(
                 title = { Text(taxiViewModel.tr("EcoApp"), fontWeight = FontWeight.Bold, color = dorado) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Regresar", tint = MaterialTheme.colorScheme.onBackground)
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Regresar",
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
                     }
                 },
                 actions = {
@@ -131,7 +137,12 @@ fun EcoAppScreen(
                             .clickable { taxiViewModel.cambiarIdioma() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Language, contentDescription = "Idioma", tint = dorado, modifier = Modifier.size(20.dp))
+                        Icon(
+                            Icons.Default.Language,
+                            contentDescription = "Idioma",
+                            tint = dorado,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -210,42 +221,37 @@ private fun MiniaturaFotoItem(
     colorAcento: Color,
     onClick: () -> Unit
 ) {
-    val bitmapNormal = rememberFotoNormalExif(foto.recursoId)
-
+    // Miniaturas mas grandes (antes 110.dp, ahora 140 x 180 dp)
     Box(
         modifier = Modifier
-            .size(110.dp)
+            .width(140.dp)
+            .height(180.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant) // Fondo base
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(1.2.dp, colorAcento.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        if (bitmapNormal != null) {
-            Image(
-                bitmap = bitmapNormal,
-                contentDescription = "$nombreAutor - ${foto.fecha}",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            // SOLUCIÓN: Un ícono estático en lugar de un circulito que gire y trabe la app
-            Icon(
-                imageVector = Icons.Default.Photo,
-                contentDescription = "Cargando...",
-                tint = colorAcento.copy(alpha = 0.3f),
-                modifier = Modifier.size(32.dp)
-            )
-        }
+        Image(
+            painter = painterResource(id = foto.recursoId),
+            contentDescription = "$nombreAutor - ${foto.fecha}",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
 
         Box(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
                 .background(Color.Black.copy(alpha = 0.60f))
-                .padding(horizontal = 6.dp, vertical = 3.dp)
+                .padding(horizontal = 6.dp, vertical = 4.dp)
         ) {
-            Text(text = foto.fecha, color = colorAcento, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = foto.fecha,
+                color = colorAcento,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -267,60 +273,134 @@ private fun VisorFotoCompleta(
     val puedeRetroceder = paginaActual > 0
     val puedeAvanzar = paginaActual < galeria.fotos.size - 1
 
+    // ── Carrusel automatico ──────────────────────────────────────────
+    // Se reinicia cada vez que cambia la pagina o cuando sueltas el dedo,
+    // asi siempre tienes el tiempo completo para ver cada foto.
+    LaunchedEffect(pagerState.currentPage, pagerState.isScrollInProgress) {
+        if (!pagerState.isScrollInProgress) {
+            delay(AUTO_ADVANCE_MS)
+            val siguiente = (pagerState.currentPage + 1) % galeria.fotos.size
+            if (siguiente == 0) {
+                // Al cerrar el ciclo, salto instantaneo para no "rebobinar" 15 fotos
+                pagerState.scrollToPage(0)
+            } else {
+                pagerState.animateScrollToPage(siguiente)
+            }
+        }
+    }
+
     Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0E0E10))) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp).align(Alignment.TopCenter),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                    .align(Alignment.TopCenter),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(color = Color.White.copy(alpha = 0.12f), shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, colorAcento.copy(alpha = 0.4f))) {
-                    Text("${paginaActual + 1} / ${galeria.fotos.size}", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+                Surface(
+                    color = Color.White.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, colorAcento.copy(alpha = 0.4f))
+                ) {
+                    Text(
+                        "${paginaActual + 1} / ${galeria.fotos.size}",
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
                 }
                 IconButton(
                     onClick = onCerrar,
-                    modifier = Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f)).border(1.dp, colorAcento.copy(alpha = 0.5f), CircleShape)
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.15f))
+                        .border(1.dp, colorAcento.copy(alpha = 0.5f), CircleShape)
                 ) {
                     Icon(Icons.Default.Close, contentDescription = "Cerrar visor", tint = Color.White)
                 }
             }
 
-            Column(modifier = Modifier.fillMaxSize().padding(top = 70.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(top = 70.dp, bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                // ── Foto a tamano completo ──────────────────────────
+                Box(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
                     HorizontalPager(
                         state = pagerState,
                         key = { page -> "${galeria.nombreAutor}_${page}_${galeria.fotos[page].recursoId}" },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxSize()
                     ) { pagina ->
                         val fotoActual = galeria.fotos[pagina]
-                        val bitmapHorizontal = rememberFotoHorizontal(fotoActual.recursoId)
 
-                        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Box(
-                                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color.Black).border(1.5.dp, colorAcento.copy(alpha = 0.7f), RoundedCornerShape(14.dp)),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color.Black)
+                                    .border(
+                                        1.5.dp,
+                                        colorAcento.copy(alpha = 0.7f),
+                                        RoundedCornerShape(14.dp)
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (bitmapHorizontal != null) {
-                                    Image(bitmap = bitmapHorizontal, contentDescription = "${galeria.nombreAutor} - ${fotoActual.fecha}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                } else {
-                                    Icon(Icons.Default.Photo, contentDescription = "Cargando", tint = colorAcento.copy(alpha = 0.5f), modifier = Modifier.size(48.dp))
-                                }
+                                Image(
+                                    painter = painterResource(id = fotoActual.recursoId),
+                                    contentDescription = "${galeria.nombreAutor} - ${fotoActual.fecha}",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             }
                         }
                     }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 24.dp)) {
-                    Text(galeria.nombreAutor, color = colorAcento, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                ) {
+                    Text(
+                        galeria.nombreAutor,
+                        color = colorAcento,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text("${taxiViewModel.tr("Fecha: ")}${fotoVisible.fecha}", color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
+                    Text(
+                        "${taxiViewModel.tr("Fecha: ")}${fotoVisible.fecha}",
+                        color = Color.White.copy(alpha = 0.9f),
+                        fontSize = 14.sp
+                    )
                 }
                 Spacer(modifier = Modifier.height(18.dp))
 
-                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     OutlinedButton(
-                        onClick = { if (puedeRetroceder) coroutineScope.launch { pagerState.animateScrollToPage(paginaActual - 1) } },
+                        onClick = {
+                            if (puedeRetroceder) coroutineScope.launch {
+                                pagerState.animateScrollToPage(paginaActual - 1)
+                            }
+                        },
                         enabled = puedeRetroceder,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -328,7 +408,10 @@ private fun VisorFotoCompleta(
                             contentColor = colorAcento,
                             disabledContentColor = Color.White.copy(alpha = 0.25f)
                         ),
-                        border = BorderStroke(1.dp, if (puedeRetroceder) colorAcento else Color.White.copy(alpha = 0.15f))
+                        border = BorderStroke(
+                            1.dp,
+                            if (puedeRetroceder) colorAcento else Color.White.copy(alpha = 0.15f)
+                        )
                     ) {
                         Icon(Icons.AutoMirrored.Filled.NavigateBefore, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(4.dp))
@@ -336,7 +419,11 @@ private fun VisorFotoCompleta(
                     }
 
                     Button(
-                        onClick = { if (puedeAvanzar) coroutineScope.launch { pagerState.animateScrollToPage(paginaActual + 1) } },
+                        onClick = {
+                            if (puedeAvanzar) coroutineScope.launch {
+                                pagerState.animateScrollToPage(paginaActual + 1)
+                            }
+                        },
                         enabled = puedeAvanzar,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
