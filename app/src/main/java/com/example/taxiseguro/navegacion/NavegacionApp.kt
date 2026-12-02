@@ -38,24 +38,22 @@ fun NavegacionApp(
     navController: NavHostController = rememberNavController(),
     taxiViewModel: TaxiViewModel = viewModel()
 ) {
-    // Estado para saber si estamos comprobando la sesión inicial
     var comprobandoSesion by remember { mutableStateOf(true) }
+    var rutaInicial by remember { mutableStateOf(Rutas.ACCESO) }
 
-    // Este bloque se ejecuta una sola vez al abrir la app
+    // Comprobamos la sesión ANTES de dibujar el NavHost y definimos startDestination
     LaunchedEffect(Unit) {
         taxiViewModel.verificarSesionActiva { isActive, rol ->
-            comprobandoSesion = false
-            if (isActive && rol != null) {
-                val destino = when (rol) {
+            rutaInicial = if (isActive && rol != null) {
+                when (rol) {
                     RolUsuario.PASAJERO -> Rutas.PASAJERO
                     RolUsuario.CONDUCTOR -> Rutas.CONDUCTOR
                     RolUsuario.ADMIN -> Rutas.ADMIN
                 }
-                // Mandamos al usuario a su pantalla y borramos el historial de navegación
-                navController.navigate(destino) {
-                    popUpTo(Rutas.ACCESO) { inclusive = true }
-                }
+            } else {
+                Rutas.ACCESO
             }
+            comprobandoSesion = false
         }
     }
 
@@ -67,13 +65,13 @@ fun NavegacionApp(
         ) {
             CircularProgressIndicator(color = AmarilloPrincipal)
         }
-        return // No dibujamos el NavHost hasta saber el resultado
+        return
     }
 
-    // Si no hay sesión activa (o terminó de comprobar), mostramos las pantallas normales
+    // Ahora sí dibujamos el NavHost directamente en la ruta que corresponde
     NavHost(
         navController = navController,
-        startDestination = Rutas.ACCESO
+        startDestination = rutaInicial
     ) {
         composable(Rutas.ACCESO) {
             PantallaAcceso(
@@ -84,7 +82,6 @@ fun NavegacionApp(
                         RolUsuario.CONDUCTOR -> Rutas.CONDUCTOR
                         RolUsuario.ADMIN -> Rutas.ADMIN
                     }
-                    // IMPORTANTE: popUpTo(...) limpia la pila para que no puedan volver al Login
                     navController.navigate(destino) {
                         popUpTo(Rutas.ACCESO) { inclusive = true }
                     }
@@ -106,7 +103,7 @@ fun NavegacionApp(
             PantallaPasajero(
                 taxiViewModel = taxiViewModel,
                 alCerrarSesion = {
-                    // Al cerrar sesión, volvemos al login y borramos todo el historial
+                    taxiViewModel.cerrarSesion() // <-- AGREGAR ESTA LÍNEA
                     navController.navigate(Rutas.ACCESO) {
                         popUpTo(0) { inclusive = true }
                     }
@@ -118,6 +115,7 @@ fun NavegacionApp(
             PantallaConductor(
                 taxiViewModel = taxiViewModel,
                 alCerrarSesion = {
+                    taxiViewModel.cerrarSesion() // <-- AGREGAR ESTA LÍNEA
                     navController.navigate(Rutas.ACCESO) {
                         popUpTo(0) { inclusive = true }
                     }
@@ -129,6 +127,7 @@ fun NavegacionApp(
             PantallaAdmin(
                 taxiViewModel = taxiViewModel,
                 alCerrarSesion = {
+                    taxiViewModel.cerrarSesion() // <-- AGREGAR ESTA LÍNEA
                     navController.navigate(Rutas.ACCESO) {
                         popUpTo(0) { inclusive = true }
                     }

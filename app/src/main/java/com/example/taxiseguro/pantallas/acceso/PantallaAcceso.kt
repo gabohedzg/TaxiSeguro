@@ -1,5 +1,6 @@
 package com.example.taxiseguro.pantallas.acceso
 
+import android.util.Patterns
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -411,7 +412,7 @@ fun PantallaAcceso(
                     )
                 )
 
-                // NUEVO: Selector de Rol para el Registro
+                // Selector de Rol para el Registro
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = taxiViewModel.tr("¿Qué tipo de cuenta deseas crear?"),
@@ -638,27 +639,47 @@ fun PantallaAcceso(
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            // AQUI ESTA EL BOTON ACTUALIZADO CON FIREBASE
+            // BOTÓN CON LAS VALIDACIONES ACTUALIZADAS
             Button(
                 onClick = {
+                    // 1. Validar campos vacíos
                     if (correo.isBlank() || contrasena.isBlank()) {
-                        mensajeError = taxiViewModel.tr("Completa tu correo y contraseña para continuar.")
+                        mensajeError = taxiViewModel.tr("Por favor, llena todos los campos.")
                         return@Button
                     }
 
+                    if (modoRegistro && nombre.isBlank()) {
+                        mensajeError = taxiViewModel.tr("Por favor, ingresa tu nombre completo.")
+                        return@Button
+                    }
+
+                    // 2. Validar formato de correo
+                    if (!Patterns.EMAIL_ADDRESS.matcher(correo.trim()).matches()) {
+                        mensajeError = taxiViewModel.tr("El correo electrónico no es válido (ej. usuario@correo.com).")
+                        return@Button
+                    }
+
+                    // 3. Validar longitud de contraseña (mínimo 6 para Firebase)
+                    if (contrasena.length < 6) {
+                        mensajeError = taxiViewModel.tr("La contraseña debe tener al menos 6 caracteres.")
+                        return@Button
+                    }
+
+                    // Si todo está bien, limpiamos errores y procedemos con Firebase
+                    mensajeError = null
+
                     if (modoRegistro) {
-                        // AQUI PASAMOS EL ROL SELECCIONADO
                         taxiViewModel.registrarCuentaPorCorreo(
                             nombre = nombre,
                             correo = correo,
                             contrasena = contrasena,
-                            rol = rolSeleccionado, // <--- NUEVO PARÁMETRO
+                            rol = rolSeleccionado,
                             alExito = { rolRegistrado ->
                                 rolSeleccionado = rolRegistrado
                                 alIniciarSesionExitoso(rolRegistrado)
                             },
                             alError = { mensaje ->
-                                mensajeError = mensaje // Muestra el error real de Firebase
+                                mensajeError = mensaje
                             }
                         )
                     } else {
@@ -670,7 +691,7 @@ fun PantallaAcceso(
                                 alIniciarSesionExitoso(rolDetectado)
                             },
                             alError = { mensaje ->
-                                mensajeError = mensaje // Muestra el error real de Firebase
+                                mensajeError = mensaje
                             }
                         )
                     }

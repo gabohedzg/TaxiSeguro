@@ -8,19 +8,17 @@ import android.graphics.Matrix
 import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.exifinterface.media.ExifInterface
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val cacheFotosNormales = LruCache<Int, ImageBitmap>(60)
 private val cacheFotosHorizontales = LruCache<Int, ImageBitmap>(60)
 
-/**
- * Carga un recurso drawable corrigiendo su orientación EXIF natural.
- * Si [forzarHorizontal] es true y la imagen resultante es vertical (alto > ancho), la rota 90°.
- */
 @SuppressLint("ResourceType")
 private fun cargarBitmapProcesado(
     context: Context,
@@ -70,14 +68,25 @@ fun cargarBitmapHorizontal(context: Context, @DrawableRes resId: Int): ImageBitm
     cacheFotosHorizontales.get(resId) ?: cargarBitmapProcesado(context, resId, forzarHorizontal = true)
         .also { cacheFotosHorizontales.put(resId, it) }
 
+// AHORA SON ASÍNCRONAS Y DEVUELVEN NULL MIENTRAS CARGAN
 @Composable
-fun rememberFotoNormalExif(@DrawableRes resId: Int): ImageBitmap {
+fun rememberFotoNormalExif(@DrawableRes resId: Int): ImageBitmap? {
     val context = LocalContext.current
-    return remember(resId) { cargarBitmapNormalExif(context, resId) }
+    val state = produceState<ImageBitmap?>(initialValue = null, resId) {
+        value = withContext(Dispatchers.IO) {
+            cargarBitmapNormalExif(context, resId)
+        }
+    }
+    return state.value
 }
 
 @Composable
-fun rememberFotoHorizontal(@DrawableRes resId: Int): ImageBitmap {
+fun rememberFotoHorizontal(@DrawableRes resId: Int): ImageBitmap? {
     val context = LocalContext.current
-    return remember(resId) { cargarBitmapHorizontal(context, resId) }
+    val state = produceState<ImageBitmap?>(initialValue = null, resId) {
+        value = withContext(Dispatchers.IO) {
+            cargarBitmapHorizontal(context, resId)
+        }
+    }
+    return state.value
 }

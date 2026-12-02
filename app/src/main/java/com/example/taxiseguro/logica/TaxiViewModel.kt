@@ -580,4 +580,9 @@ class TaxiViewModel : ViewModel() {
             listaConductores[index] = actual.copy(observacionesAdmin = nuevaNota)
         }
     }
+    fun cerrarSesion() {
+        auth.signOut() // Esto le dice a Firebase: "Olvida a este usuario"
+        usuarioActual = null // Limpiamos los datos locales
+        rolActual = RolUsuario.PASAJERO // Reiniciamos el rol
+    }
 }

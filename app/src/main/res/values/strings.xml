@@ -1,3 +1,81 @@
 <resources>
     <string name="app_name">TaxiSeguro</string>
+    <string name="inicio">Inicio</string>
+    <string name="opciones">Opciones</string>
+    <string name="actividad">Actividad</string>
+    <string name="cuenta">Cuenta</string>
+
+        <!-- Pantalla de Acceso y Roles -->
+        <string name="rol_pasajero">Pasajero</string>
+        <string name="rol_pasajero_sub">Solicitar viajes</string>
+        <string name="rol_conductor">Conductor</string>
+        <string name="rol_conductor_sub">Aceptar rutas</string>
+        <string name="rol_admin">Admin</string>
+        <string name="rol_admin_sub">Gestión y control</string>
+
+        <!-- Textos Generales y Botones -->
+        <string name="btn_cerrar">Cerrar</string>
+        <string name="btn_registrar">Registrar</string>
+        <string name="btn_iniciar_sesion">Iniciar sesión</string>
+        <string name="btn_crear_cuenta">Crear cuenta</string>
+        <string name="btn_guardar_mapa">Guardar y activar en el mapa</string>
+        <string name="btn_guardar_nota">Guardar nota</string>
+
+        <!-- Pantalla de Login / Registro -->
+        <string name="titulo_login">Inicio de sesión</string>
+        <string name="titulo_registro">Crear cuenta</string>
+        <string name="subtitulo_login">Ingresa con tu cuenta de Taxi Seguro</string>
+        <string name="subtitulo_registro">Regístrate para viajar seguro en Maravatío</string>
+        <string name="label_nombre">Nombre completo</string>
+        <string name="hint_nombre">Ej. Omar Soto</string>
+        <string name="label_tipo_cuenta">¿Qué tipo de cuenta deseas crear?</string>
+        <string name="label_correo">Correo electrónico</string>
+        <string name="hint_correo">usuario@taxiseguro.com</string>
+        <string name="label_contrasena">Contraseña</string>
+        <string name="hint_contrasena">Introduce tu contraseña</string>
+        <string name="error_campos_vacios">Completa tu correo y contraseña para continuar.</string>
+        <string name="cuenta_alternar">Toca para alternar correo de prueba: </string>
+        <string name="pregunta_registro">¿No tienes cuenta? </string>
+        <string name="pregunta_login">¿Ya tienes cuenta? </string>
+        <string name="accion_registrate">Regístrate</string>
+        <string name="accion_inicia_sesion">Inicia sesión</string>
+
+        <!-- Pantalla Admin (Resumen) -->
+        <string name="tab_resumen">Resumen</string>
+        <string name="tab_conductores">Conductores</string>
+        <string name="tab_finanzas">Finanzas</string>
+        <string name="tab_reportes">Reportes</string>
+        <string name="admin_panel_control">Panel de Control</string>
+        <string name="admin_operacion_tiempo_real">Operación en tiempo real • Maravatío, Mich.</string>
+        <string name="admin_unidades_activas">Unidades activas</string>
+        <string name="admin_en_servicio">En servicio ahora</string>
+        <string name="admin_comision">Comisión App (10%)</string>
+        <string name="admin_viajes_cerrados">viajes cerrados</string>
+        <string name="admin_viaje_curso">Viaje en curso</string>
+        <string name="admin_1_activo">1 Activo</string>
+        <string name="admin_sin_ruta">Sin ruta</string>
+        <string name="admin_esperando">Esperando solicitud</string>
+        <string name="admin_reportes_usuarios">Reportes usuarios</string>
+        <string name="admin_pendientes">pendientes</string>
+        <string name="admin_toca_revisar">Toca para revisar</string>
+        <string name="admin_monitoreo_gps">Monitoreo GPS de unidades activas</string>
+        <string name="admin_taxis_visibles">taxis visibles</string>
+
+        <!-- Pantalla Admin (Conductores y Finanzas) -->
+        <string name="admin_activar_suspender">Activa, suspende o registra nuevas unidades</string>
+        <string name="admin_alta_conductor">Dar de alta nuevo conductor y unidad</string>
+        <string name="admin_hint_chofer">Nombre completo del chofer</string>
+        <string name="admin_hint_vehiculo">Vehículo (Ej. Nissan Versa Blanco)</string>
+        <string name="admin_hint_placas">Placas (A-123-BCD)</string>
+        <string name="admin_hint_telefono">Teléfono</string>
+        <string name="admin_expediente">EXPEDIENTE / OBSERVACIONES (Toca para editar)</string>
+        <string name="admin_expediente_de">Expediente de </string>
+        <string name="admin_observacion">Observación o seguimiento</string>
+        <string name="admin_corte_ingresos">Corte de ingresos y retención del 10% por viaje</string>
+        <string name="admin_recaudacion">RECAUDACIÓN TAXI SEGURO (COMISIÓN 10%)</string>
+        <string name="admin_bruto">Bruto: </string>
+        <string name="admin_placas">Placas: </string>
+        <string name="admin_viajes">viajes</string>
+        <string name="admin_tel">Tel: </string>
+
 </resources>
