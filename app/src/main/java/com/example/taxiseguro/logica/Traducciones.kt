@@ -129,5 +129,17 @@ val diccionarioIngles = mapOf(
     "• Código PIN de 4 dígitos para verificar tu unidad antes de abordar." to "• 4-digit PIN code to verify your unit before boarding.",
     "• Contactos de confianza para compartir tu ruta en tiempo real en Maravatío." to "• Trusted contacts to share your route in real-time in Maravatío.",
     "• Asistencia de emergencia 911 directa desde la aplicación." to "• Direct 911 emergency assistance from the app.",
-    "Entendido" to "Got it"
+    "Entendido" to "Got it",
+
+    // ECOAPP Y GALERÍA
+    "EcoApp" to "EcoApp",
+    "Regresar" to "Back",
+    "Idioma" to "Language",
+    "Fotos de Eric Soto" to "Eric Soto's Photos",
+    "Fotos de Jose Gabriel" to "Jose Gabriel's Photos",
+    "Fotos de Diego Zavala" to "Diego Zavala's Photos",
+    "Cerrar visor" to "Close viewer",
+    "Fecha: " to "Date: ",
+    "Anterior" to "Previous",
+    "Siguiente" to "Next"
 )

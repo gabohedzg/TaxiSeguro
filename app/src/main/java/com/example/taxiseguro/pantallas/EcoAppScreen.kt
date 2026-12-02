@@ -121,7 +121,7 @@ fun EcoAppScreen(
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Regresar",
+                            contentDescription = taxiViewModel.tr("Regresar"),
                             tint = MaterialTheme.colorScheme.onBackground
                         )
                     }
@@ -139,7 +139,7 @@ fun EcoAppScreen(
                     ) {
                         Icon(
                             Icons.Default.Language,
-                            contentDescription = "Idioma",
+                            contentDescription = taxiViewModel.tr("Idioma"),
                             tint = dorado,
                             modifier = Modifier.size(20.dp)
                         )
@@ -320,7 +320,7 @@ private fun VisorFotoCompleta(
                         .background(Color.White.copy(alpha = 0.15f))
                         .border(1.dp, colorAcento.copy(alpha = 0.5f), CircleShape)
                 ) {
-                    Icon(Icons.Default.Close, contentDescription = "Cerrar visor", tint = Color.White)
+                    Icon(Icons.Default.Close, contentDescription = taxiViewModel.tr("Cerrar visor"), tint = Color.White)
                 }
             }
 
