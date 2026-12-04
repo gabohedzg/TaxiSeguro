@@ -1,5 +1,6 @@
 package com.example.taxiseguro.logica
 
+import android.location.Location
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -8,30 +9,60 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.example.taxiseguro.modelos.*
 import com.example.taxiseguro.pantallas.acceso.RolUsuario
-import kotlin.math.roundToInt
-import kotlin.random.Random
-import android.location.Location
-// IMPORTAMOS FIREBASE
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+import kotlin.math.roundToInt
 
 enum class ThemeMode(val label: String) {
     SYSTEM("Predeterminado del sistema"),
     LIGHT("Modo Claro"),
     DARK("Modo Oscuro")
 }
+
 enum class AppLanguage {
     ESPANOL,
     ENGLISH
 }
+
 class TaxiViewModel : ViewModel() {
+    private val auth = FirebaseAuth.getInstance()
+    private val db = FirebaseFirestore.getInstance()
+
+    // --- ESTADO EN TIEMPO REAL ---
+    var viajeActual by mutableStateOf<Viaje?>(null)
+        private set
+
+    val viajesDisponiblesParaConductor = mutableStateListOf<Viaje>()
+    val historialViajes = mutableStateListOf<Viaje>()
+
+    var conductorCalifico by mutableStateOf(false)
+        private set
+
+    // Listeners de Firestore
+    private var listenerViajeActual: ListenerRegistration? = null
+    private var listenerViajesPendientes: ListenerRegistration? = null
+    private var listenerHistorial: ListenerRegistration? = null
+
+    init {
+        escucharHistorialViajes()
+    }
+
+    // --- CÁLCULOS GEOGRÁFICOS Y TARIFAS ---
     fun calcularDistanciaKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         val results = FloatArray(1)
         Location.distanceBetween(lat1, lon1, lat2, lon2, results)
-        // results[0] viene en metros, lo pasamos a kilómetros y redondeamos a 1 decimal
         return (results[0] / 1000.0 * 10).roundToInt() / 10.0
     }
-    // Variables para el idioma
+
+    fun calcularTarifa(distanciaKm: Double, factorCategoria: Double = 1.0): Double {
+        val tarifaBase = 35.0
+        val costoPorKm = 8.5
+        return ((tarifaBase + (distanciaKm * costoPorKm)) * factorCategoria).roundToInt().toDouble()
+    }
+
+    // --- IDIOMA Y TEMA ---
     var idiomaActual by mutableStateOf(AppLanguage.ESPANOL)
         private set
 
@@ -39,15 +70,10 @@ class TaxiViewModel : ViewModel() {
         idiomaActual = if (idiomaActual == AppLanguage.ESPANOL) AppLanguage.ENGLISH else AppLanguage.ESPANOL
     }
 
-    // Función que traduce los textos
     fun tr(textoEspanol: String): String {
-        return if (idiomaActual == AppLanguage.ENGLISH) {
-            diccionarioIngles[textoEspanol] ?: textoEspanol
-        } else {
-            textoEspanol
-        }
+        return if (idiomaActual == AppLanguage.ENGLISH) diccionarioIngles[textoEspanol] ?: textoEspanol else textoEspanol
     }
-    //Variables para el tema
+
     var themeMode by mutableStateOf(ThemeMode.SYSTEM)
         private set
 
@@ -55,368 +81,24 @@ class TaxiViewModel : ViewModel() {
         themeMode = nuevoModo
     }
 
-    // Instancia de Firebase Auth
-    private val auth = FirebaseAuth.getInstance()
-    // NUEVO: Instancia de Firestore
-    private val db = FirebaseFirestore.getInstance()
-
-    //Logica de la app
-    fun registrarNuevoConductor(
-        nombre: String,
-        modeloAuto: String,
-        placas: String,
-        telefono: String
-    ) {
-        val nuevoId = "C-0${listaConductores.size + 1}"
-        val nuevoConductor = Conductor(
-            id = nuevoId,
-            nombre = nombre.trim().ifBlank { "Conductor Nuevo" },
-            modeloAuto = modeloAuto.trim().ifBlank { "Nissan Versa • Taxi Seguro" },
-            placas = placas.trim().uppercase().ifBlank { "M-000-TXS" },
-            telefono = telefono.trim().ifBlank { "447 000 0000" },
-            calificacion = 5.0,
-            viajesCompletados = 0,
-            activo = true,
-            observacionesAdmin = "Alta reciente • Documentación verificada",
-            posX = (20..80).random() / 100f,
-            posY = (25..75).random() / 100f
-        )
-        listaConductores.add(0, nuevoConductor)
-    }
-
-    fun marcarReporteComoAtendido(folio: String) {
-        val index = listaReportes.indexOfFirst { it.folio == folio }
-        if (index != -1) {
-            val actual = listaReportes[index]
-            listaReportes[index] = actual.copy(atendidoPorAdmin = !actual.atendidoPorAdmin)
-        }
-    }
-
-    val cuentasRegistradas = mutableStateListOf(
-        CuentaUsuario(
-            nombre = "Omar Soto",
-            correo = "pasajero@taxiseguro.com",
-            contrasena = "123456",
-            rol = RolUsuario.PASAJERO
-        ),
-        CuentaUsuario(
-            nombre = "Carlos Hernández",
-            correo = "conductor@taxiseguro.com",
-            contrasena = "123456",
-            rol = RolUsuario.CONDUCTOR
-        ),
-        CuentaUsuario(
-            nombre = "Administrador General",
-            correo = "admin@taxiseguro.com",
-            contrasena = "admin123",
-            rol = RolUsuario.ADMIN
-        )
-    )
-
-    // Lugares favoritos y configuración de cuenta del pasajero
-    var direccionCasa by mutableStateOf("Av. Leona Vicario #142, Centro")
-        private set
-    var direccionTrabajo by mutableStateOf("Instituto Tecnológico (ITSCH / Oficina)")
-        private set
-    var notificacionesActivas by mutableStateOf(true)
-        private set
-
-    fun actualizarLugaresFavoritos(nuevaCasa: String, nuevoTrabajo: String) {
-        if (nuevaCasa.isNotBlank()) direccionCasa = nuevaCasa.trim()
-        if (nuevoTrabajo.isNotBlank()) direccionTrabajo = nuevoTrabajo.trim()
-    }
-
-    fun actualizarNombrePerfil(nuevoNombre: String) {
-        val actual = usuarioActual ?: return
-        if (nuevoNombre.isNotBlank()) {
-            val actualizado = actual.copy(nombre = nuevoNombre.trim())
-            usuarioActual = actualizado
-            val index = cuentasRegistradas.indexOfFirst { it.correo == actual.correo && it.rol == actual.rol }
-            if (index != -1) {
-                cuentasRegistradas[index] = actualizado
-            }
-        }
-    }
-
-    fun alternarNotificaciones(activo: Boolean) {
-        notificacionesActivas = activo
-    }
-
+    // --- USUARIOS Y PERFIL ---
+    val cuentasRegistradas = mutableStateListOf<CuentaUsuario>()
     var usuarioActual by mutableStateOf<CuentaUsuario?>(null)
         private set
 
     val usuarioActualCorreo: String
-        get() = usuarioActual?.correo ?: "pasajero@taxiseguro.com"
+        get() = usuarioActual?.correo ?: auth.currentUser?.email ?: "pasajero@taxiseguro.com"
 
     var rolActual by mutableStateOf(RolUsuario.PASAJERO)
         private set
 
-    //Billetera
+    var direccionCasa by mutableStateOf("Av. Leona Vicario #142, Centro")
+    var direccionTrabajo by mutableStateOf("Instituto Tecnológico (ITSCH / Oficina)")
+    var notificacionesActivas by mutableStateOf(true)
+
     var saldoTaxiCash by mutableDoubleStateOf(180.0)
-        private set
-
-    val tarjetasGuardadas = mutableStateListOf(
-        TarjetaGuardada(
-            id = "T-01",
-            titular = "Omar Soto",
-            ultimosCuatro = "4582",
-            vencimiento = "08/28",
-            tipo = "Visa",
-            esPredeterminada = true
-        ),
-        TarjetaGuardada(
-            id = "T-02",
-            titular = "Omar Soto",
-            ultimosCuatro = "9104",
-            vencimiento = "11/27",
-            tipo = "Mastercard",
-            esPredeterminada = false
-        )
-    )
-
-    fun recargarSaldoTaxiCash(monto: Double) {
-        saldoTaxiCash += monto
-    }
-
-    fun agregarNuevaTarjeta(titular: String, numeroTarjeta: String, vencimiento: String) {
-        val limpio = numeroTarjeta.filter { it.isDigit() }
-        val ultimos4 = if (limpio.length >= 4) limpio.takeLast(4) else "8821"
-        val marca = if (limpio.startsWith("5")) "Mastercard" else "Visa"
-
-        // Desmarcamos las anteriores y dejamos la nueva como predeterminada
-        for (i in tarjetasGuardadas.indices) {
-            tarjetasGuardadas[i] = tarjetasGuardadas[i].copy(esPredeterminada = false)
-        }
-
-        tarjetasGuardadas.add(
-            0,
-            TarjetaGuardada(
-                id = "T-0${tarjetasGuardadas.size + 1}",
-                titular = titular.ifBlank { usuarioActual?.nombre ?: "Usuario Taxi Seguro" },
-                ultimosCuatro = ultimos4,
-                vencimiento = vencimiento.ifBlank { "12/29" },
-                tipo = marca,
-                esPredeterminada = true
-            )
-        )
-    }
-
-    fun seleccionarTarjetaPredeterminada(idTarjeta: String) {
-        for (i in tarjetasGuardadas.indices) {
-            val actual = tarjetasGuardadas[i]
-            tarjetasGuardadas[i] = actual.copy(esPredeterminada = actual.id == idTarjeta)
-        }
-    }
-
-    fun eliminarTarjeta(idTarjeta: String) {
-        if (tarjetasGuardadas.size > 1) {
-            tarjetasGuardadas.removeAll { it.id == idTarjeta }
-            if (tarjetasGuardadas.none { it.esPredeterminada }) {
-                tarjetasGuardadas[0] = tarjetasGuardadas[0].copy(esPredeterminada = true)
-            }
-        }
-    }
-
-    //Reportes de problemas para el admin
+    val tarjetasGuardadas = mutableStateListOf<TarjetaGuardada>()
     val listaReportes = mutableStateListOf<ReporteProblema>()
-
-    fun enviarReporteProblema(
-        motivo: String,
-        conductorInvolucrado: String,
-        descripcion: String
-    ): ReporteProblema {
-        val folioGenerado = "REP-${1000 + listaReportes.size + 1}"
-        val nuevoReporte = ReporteProblema(
-            folio = folioGenerado,
-            correoPasajero = usuarioActualCorreo,
-            motivo = motivo,
-            conductorInvolucrado = conductorInvolucrado,
-            descripcion = descripcion
-        )
-        listaReportes.add(0, nuevoReporte)
-
-        // También anexamos el aviso en las observaciones del conductor para que el Admin lo vea directo
-        val idxConductor = listaConductores.indexOfFirst { it.nombre == conductorInvolucrado }
-        if (idxConductor != -1) {
-            val cond = listaConductores[idxConductor]
-            listaConductores[idxConductor] = cond.copy(
-                observacionesAdmin = "Reporte ($folioGenerado - $motivo):$descripcion"
-            )
-        }
-
-        return nuevoReporte
-    }
-
-    //Autenticacion y viajes
-    fun detectarRolPorCorreo(correo: String): RolUsuario {
-        val limpio = correo.trim().lowercase()
-        val registrada = cuentasRegistradas.find { it.correo.equals(limpio, ignoreCase = true) }
-        if (registrada != null) return registrada.rol
-        return when {
-            limpio.contains("admin") -> RolUsuario.ADMIN
-            limpio.contains("conductor") || limpio.contains("chofer") || limpio.contains("driver") -> RolUsuario.CONDUCTOR
-            else -> RolUsuario.PASAJERO
-        }
-    }
-
-    // --- FUNCIÓN ACTUALIZADA CON FIREBASE ---
-    fun autenticarPorCorreo(
-        correo: String,
-        contrasena: String,
-        alExito: (RolUsuario) -> Unit,
-        alError: (String) -> Unit
-    ) {
-        auth.signInWithEmailAndPassword(correo.trim(), contrasena)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val uid = auth.currentUser?.uid
-                    if (uid != null) {
-                        // Buscar el rol en Firestore
-                        db.collection("usuarios").document(uid).get()
-                            .addOnSuccessListener { document ->
-                                if (document != null && document.exists()) {
-                                    val rolString = document.getString("rol") ?: "PASAJERO"
-                                    val nombreReal = document.getString("nombre") ?: "Usuario"
-
-                                    val rolDetectado = try {
-                                        RolUsuario.valueOf(rolString)
-                                    } catch (e: Exception) {
-                                        RolUsuario.PASAJERO
-                                    }
-
-                                    rolActual = rolDetectado
-                                    usuarioActual = CuentaUsuario(
-                                        nombre = nombreReal,
-                                        correo = correo.trim(),
-                                        contrasena = "",
-                                        rol = rolDetectado
-                                    )
-
-                                    alExito(rolDetectado)
-                                } else {
-                                    alError("No se encontró el perfil del usuario en la base de datos.")
-                                }
-                            }
-                            .addOnFailureListener { e ->
-                                alError("Error al leer Firestore: ${e.message}")
-                            }
-                    }
-                } else {
-                    alError(task.exception?.message ?: "Error al iniciar sesión")
-                }
-            }
-    }
-
-    fun autenticarUsuario(correo: String, contrasena: String, rol: RolUsuario): Boolean {
-        val cuenta = cuentasRegistradas.find {
-            it.correo.equals(correo.trim(), ignoreCase = true) &&
-                    it.contrasena == contrasena &&
-                    it.rol == rol
-        }
-        return if (cuenta != null) {
-            usuarioActual = cuenta
-            rolActual = cuenta.rol
-            true
-        } else {
-            false
-        }
-    }
-
-    // --- FUNCIÓN ACTUALIZADA CON FIREBASE ---
-    fun registrarCuentaPorCorreo(
-        nombre: String,
-        correo: String,
-        contrasena: String,
-        rol: RolUsuario, // NUEVO: Recibimos el rol explícitamente
-        alExito: (RolUsuario) -> Unit,
-        alError: (String) -> Unit
-    ) {
-        auth.createUserWithEmailAndPassword(correo.trim(), contrasena)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val uid = auth.currentUser?.uid
-                    val nueva = CuentaUsuario(
-                        nombre = nombre.ifBlank { rol.titulo },
-                        correo = correo.trim(),
-                        contrasena = contrasena,
-                        rol = rol
-                    )
-
-                    if (uid != null) {
-                        // Guardar en Firestore
-                        val usuarioData = hashMapOf(
-                            "nombre" to nueva.nombre,
-                            "correo" to nueva.correo,
-                            "rol" to rol.name
-                        )
-
-                        db.collection("usuarios").document(uid).set(usuarioData)
-                            .addOnSuccessListener {
-                                cuentasRegistradas.add(nueva)
-                                usuarioActual = nueva
-                                rolActual = rol
-                                alExito(rol)
-                            }
-                            .addOnFailureListener { e ->
-                                alError("Error al guardar en Firestore: ${e.message}")
-                            }
-                    }
-                } else {
-                    alError(task.exception?.message ?: "Error al registrar usuario")
-                }
-            }
-    }
-
-    fun registrarNuevaCuenta(nombre: String, correo: String, contrasena: String, rol: RolUsuario): Boolean {
-        val yaExiste = cuentasRegistradas.any {
-            it.correo.equals(correo.trim(), ignoreCase = true) && it.rol == rol
-        }
-        if (yaExiste) return false
-
-        val nueva = CuentaUsuario(
-            nombre = nombre.ifBlank { rol.titulo },
-            correo = correo.trim(),
-            contrasena = contrasena,
-            rol = rol
-        )
-        cuentasRegistradas.add(nueva)
-        usuarioActual = nueva
-        rolActual = rol
-        return true
-    }
-
-    fun obtenerCuentaPorDefecto(rol: RolUsuario): CuentaUsuario {
-        return cuentasRegistradas.first { it.rol == rol }
-    }
-
-    // NUEVO: Verificar sesión activa al abrir la app
-    fun verificarSesionActiva(alTerminar: (Boolean, RolUsuario?) -> Unit) {
-        val currentUser = auth.currentUser
-        if (currentUser != null) {
-            db.collection("usuarios").document(currentUser.uid).get()
-                .addOnSuccessListener { document ->
-                    if (document.exists()) {
-                        val rolString = document.getString("rol") ?: "PASAJERO"
-                        val rol = try { RolUsuario.valueOf(rolString) } catch (e: Exception) { RolUsuario.PASAJERO }
-                        rolActual = rol
-                        usuarioActual = CuentaUsuario(
-                            nombre = document.getString("nombre") ?: "Usuario",
-                            correo = currentUser.email ?: "",
-                            contrasena = "",
-                            rol = rol
-                        )
-                        alTerminar(true, rol)
-                    } else {
-                        alTerminar(false, null)
-                    }
-                }
-                .addOnFailureListener {
-                    alTerminar(false, null)
-                }
-        } else {
-            alTerminar(false, null)
-        }
-    }
 
     val lugaresDisponibles = listOf(
         LugarMaravatio("Jardín Juárez (Centro)", "Calle Madero s/n, Centro", 19.8925, -100.4428, 2.4, 0.48f, 0.42f),
@@ -427,60 +109,54 @@ class TaxiViewModel : ViewModel() {
     )
 
     val listaConductores = mutableStateListOf(
-        Conductor(
-            id = "C-01",
-            nombre = "Carlos Hernández",
-            modeloAuto = "Nissan Versa Blanco • Taxi Seguro",
-            placas = "A-432-LBC",
-            telefono = "447 102 3344",
-            calificacion = 4.9,
-            viajesCompletados = 148,
-            activo = true,
-            observacionesAdmin = "Excelente puntualidad y unidad limpia.",
-            posX = 0.42f,
-            posY = 0.38f
-        ),
-        Conductor(
-            id = "C-02",
-            nombre = "Roberto Mondragón",
-            modeloAuto = "Nissan Tsuru Blanco/Amarillo",
-            placas = "M-819-TSA",
-            telefono = "447 115 8890",
-            calificacion = 4.7,
-            viajesCompletados = 95,
-            activo = true,
-            observacionesAdmin = "Verificación vehicular vigente.",
-            posX = 0.62f,
-            posY = 0.52f
-        ),
-        Conductor(
-            id = "C-03",
-            nombre = "Miguel Ángel Pérez",
-            modeloAuto = "Chevrolet Aveo • Comfort",
-            placas = "P-204-MKZ",
-            telefono = "447 190 4412",
-            calificacion = 4.3,
-            viajesCompletados = 42,
-            activo = false,
-            observacionesAdmin = "Suspendido temporalmente por renovar seguro.",
-            posX = 0.25f,
-            posY = 0.48f
-        )
+        Conductor("C-01", "Carlos Hernández", "Nissan Versa Blanco", "A-432-LBC", "447 102 3344", 4.9, 148, true, "Excelente puntualidad")
     )
 
-    var viajeActual by mutableStateOf<Viaje?>(null)
-        private set
-    // Variable para saber si el conductor ya calificó
-    var conductorCalifico by mutableStateOf(false)
-        private set
-    val historialViajes = mutableStateListOf<Viaje>()
+    val conductores: List<Conductor> get() = listaConductores
 
-    fun calcularTarifa(distanciaKm: Double, factorCategoria: Double = 1.0): Double {
-        val tarifaBase = 35.0
-        val costoPorKm = 8.5
-        return ((tarifaBase + (distanciaKm * costoPorKm)) * factorCategoria).roundToInt().toDouble()
+    // =========================================================================
+    // 🔥 LÓGICA DE FIREBASE FIRESTORE EN TIEMPO REAL 🔥
+    // =========================================================================
+
+    private fun mapearDocumentoAViaje(doc: DocumentSnapshot): Viaje {
+        val estadoStr = doc.getString("estado") ?: "pendiente"
+        val estadoEnum = when (estadoStr.lowercase()) {
+            "pendiente" -> EstadoViaje.SOLICITADO
+            "aceptado" -> EstadoViaje.ACEPTADO
+            "en_camino" -> EstadoViaje.EN_CAMINO
+            "finalizado" -> EstadoViaje.FINALIZADO
+            else -> EstadoViaje.SOLICITADO
+        }
+
+        val metodo = when (doc.getString("metodoPago")) {
+            "TARJETA" -> MetodoPago.TARJETA
+            "TRANSFERENCIA" -> MetodoPago.TRANSFERENCIA
+            else -> MetodoPago.EFECTIVO
+        }
+
+        return Viaje(
+            id = doc.id,
+            pasajeroId = doc.getString("pasajeroId") ?: "",
+            correoPasajero = doc.getString("correoPasajero") ?: "",
+            origen = doc.getString("origen") ?: "",
+            destino = doc.getString("destino") ?: "",
+            categoriaTaxi = doc.getString("categoriaTaxi") ?: "Taxi Seguro",
+            distanciaKm = doc.getDouble("distanciaKm") ?: 0.0,
+            montoTotal = doc.getDouble("montoTotal") ?: 0.0,
+            comisionApp = doc.getDouble("comisionApp") ?: 0.0,
+            gananciaConductor = doc.getDouble("gananciaConductor") ?: 0.0,
+            metodoPago = metodo,
+            pagoProcesado = doc.getBoolean("pagoProcesado") ?: false,
+            pinSeguridad = doc.getString("pinSeguridad") ?: "2748",
+            conductorId = doc.getString("conductor") ?: "ninguno",
+            conductorNombre = doc.getString("conductorNombre") ?: "Buscando conductor...",
+            estado = estadoEnum,
+            calificacionAlConductor = doc.getLong("calificacion")?.toInt(),
+            calificacionAlPasajero = doc.getLong("calificacionAlPasajero")?.toInt()
+        )
     }
 
+    // 1. PASAJERO: CREA EL VIAJE EN FIRESTORE (con marca de tiempo para ordenar)
     fun solicitarViaje(
         origen: String,
         destino: String,
@@ -489,80 +165,278 @@ class TaxiViewModel : ViewModel() {
         montoTotal: Double,
         metodoPago: MetodoPago
     ) {
+        val uid = auth.currentUser?.uid ?: "pasajero_demo"
         val comision = (montoTotal * 0.10 * 100).roundToInt() / 100.0
-        val ganancia = (montoTotal - comision)
-        val pinAleatorio = (1000..9999).random(Random(System.currentTimeMillis())).toString()
+        val ganancia = montoTotal - comision
+        val pin = (1000..9999).random().toString()
 
-        viajeActual = Viaje(
-            id = "V-${historialViajes.size + 101}",
-            correoPasajero = usuarioActualCorreo,
-            origen = origen,
-            destino = destino,
-            categoriaTaxi = categoriaTaxi,
-            distanciaKm = distanciaKm,
-            montoTotal = montoTotal,
-            comisionApp = comision,
-            gananciaConductor = ganancia,
-            metodoPago = metodoPago,
-            pagoProcesado = metodoPago != MetodoPago.EFECTIVO,
-            pinSeguridad = pinAleatorio,
-            conductorAsignado = null,
-            estado = EstadoViaje.SOLICITADO
+        conductorCalifico = false
+
+        val nuevoViajeData = hashMapOf(
+            "pasajeroId" to uid,
+            "correoPasajero" to usuarioActualCorreo,
+            "origen" to origen,
+            "destino" to destino,
+            "categoriaTaxi" to categoriaTaxi,
+            "distanciaKm" to distanciaKm,
+            "montoTotal" to montoTotal,
+            "comisionApp" to comision,
+            "gananciaConductor" to ganancia,
+            "metodoPago" to metodoPago.name,
+            "pagoProcesado" to (metodoPago != MetodoPago.EFECTIVO),
+            "pinSeguridad" to pin,
+            "conductor" to "ninguno",
+            "conductorNombre" to "Buscando conductor...",
+            "estado" to "pendiente",
+            "timestamp" to System.currentTimeMillis()
         )
+        db.collection("viajes").add(nuevoViajeData).addOnSuccessListener { docRef ->
+            escucharViajeActual(docRef.id)
+        }
+    }
+        // 2. PASAJERO Y CONDUCTOR: ESCUCHAN UN VIAJE EN ESPECÍFICO
+        fun escucharViajeActual(viajeId: String? = null) {
+            val id = viajeId ?: return
+            listenerViajeActual?.remove()
+            listenerViajeActual = db.collection("viajes").document(id)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
+                    val viajeMapeado = mapearDocumentoAViaje(snapshot)
+                    viajeActual = viajeMapeado
+                    conductorCalifico = viajeMapeado.calificacionAlPasajero != null
+                }
+        }
+
+
+    // 3. CONDUCTOR: ESCUCHA SOLO SOLICITUDES PENDIENTES VÁLIDAS Y ORDENADAS
+    fun escucharViajesDisponibles() {
+        listenerViajesPendientes?.remove()
+        listenerViajesPendientes = db.collection("viajes")
+            .whereEqualTo("estado", "pendiente")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                val validos = snapshot.documents
+                    .map { doc -> doc to (doc.getLong("timestamp") ?: 0L) }
+                    .sortedByDescending { it.second }
+                    .map { mapearDocumentoAViaje(it.first) }
+                    .filter { it.origen.isNotBlank() && it.destino.isNotBlank() && it.montoTotal > 0.0 }
+
+                viajesDisponiblesParaConductor.clear()
+                viajesDisponiblesParaConductor.addAll(validos)
+            }
+    }
+    // 4. CONDUCTOR: ACEPTA EL VIAJE
+    fun aceptarViajeComoConductor(viajeId: String) {
+        val uid = auth.currentUser?.uid ?: "conductor_demo"
+        val nombreConductor = usuarioActual?.nombre?.takeIf { it.isNotBlank() } ?: "Carlos Hernández"
+
+        conductorCalifico = false
+        db.collection("viajes").document(viajeId).update(
+            mapOf(
+                "estado" to "aceptado",
+                "conductor" to uid,
+                "conductorNombre" to nombreConductor
+            )
+        ).addOnSuccessListener {
+            escucharViajeActual(viajeId)
+        }
     }
 
-    fun aceptarViajeComoConductor(conductorId: String = "C-01") {
-        val conductor = listaConductores.find { it.id == conductorId && it.activo }
-            ?: listaConductores.first { it.activo }
-        viajeActual = viajeActual?.copy(
-            conductorAsignado = conductor,
-            estado = EstadoViaje.ACEPTADO
-        )
+    // 5. CONDUCTOR: INICIA EL RECORRIDO (DESPUÉS DE VALIDAR EL PIN)
+    fun iniciarRecorrido(viajeId: String? = null) {
+        val id = viajeId ?: viajeActual?.id ?: return
+        db.collection("viajes").document(id).update("estado", "en_camino")
     }
-
-    fun rechazarViajeActual() {
+    // 6. CONDUCTOR: RECHAZA EL VIAJE EN FIRESTORE PARA QUE NO VUELVA A APARECER
+    fun rechazarViajeActual(viajeId: String? = null) {
+        val id = viajeId ?: viajeActual?.id ?: viajesDisponiblesParaConductor.firstOrNull()?.id
+        if (id != null) {
+            db.collection("viajes").document(id).update("estado", "rechazado")
+            viajesDisponiblesParaConductor.removeAll { it.id == id }
+        }
+        listenerViajeActual?.remove()
         viajeActual = null
     }
 
-    fun iniciarRecorrido() {
-        viajeActual = viajeActual?.copy(estado = EstadoViaje.EN_CAMINO)
+    // PASAJERO: CANCELA SU SOLICITUD EN FIRESTORE
+    fun cancelarViajeActual() {
+        val id = viajeActual?.id
+        if (id != null) {
+            db.collection("viajes").document(id).update("estado", "cancelado")
+        }
+        cerrarViajeYGuardar()
     }
 
-    fun finalizarViaje() {
-        viajeActual = viajeActual?.copy(
-            estado = EstadoViaje.FINALIZADO,
-            pagoProcesado = true
-        )
+    // 7. CONDUCTOR: FINALIZA EL VIAJE
+    fun finalizarViaje(viajeId: String? = null) {
+        val id = viajeId ?: viajeActual?.id ?: return
+        db.collection("viajes").document(id).update("estado", "finalizado")
     }
 
+    // 8. CALIFICACIONES MUTUAS
     fun calificarConductor(estrellas: Int) {
-        val viaje = viajeActual ?: return
-        val actualizado = viaje.copy(calificacionAlConductor = estrellas)
-        viajeActual = actualizado
-
-        actualizado.conductorAsignado?.let { cond ->
-            val index = listaConductores.indexOfFirst { it.id == cond.id }
-            if (index != -1) {
-                val totalAnterior = cond.calificacion * cond.viajesCompletados
-                val nuevoTotalViajes = cond.viajesCompletados + 1
-                val nuevoPromedio = ((totalAnterior + estrellas) / nuevoTotalViajes * 10).roundToInt() / 10.0
-                listaConductores[index] = cond.copy(
-                    calificacion = nuevoPromedio,
-                    viajesCompletados = nuevoTotalViajes
-                )
-            }
+        viajeActual?.id?.let { id ->
+            db.collection("viajes").document(id).update("calificacion", estrellas)
         }
     }
 
     fun calificarPasajero(estrellas: Int) {
-        viajeActual = viajeActual?.copy(calificacionAlPasajero = estrellas)
-        conductorCalifico = true // <-- Marcamos que el conductor ya calificó
+        viajeActual?.id?.let { id ->
+            conductorCalifico = true
+            db.collection("viajes").document(id).update("calificacionAlPasajero", estrellas)
+        }
     }
 
     fun cerrarViajeYGuardar() {
-        viajeActual?.let { historialViajes.add(0, it) }
+        listenerViajeActual?.remove()
         viajeActual = null
-        conductorCalifico = false // <-- Reiniciamos la variable para el próximo viaje
+        conductorCalifico = false
+    }
+
+    // 9. HISTORIAL GLOBAL EN TIEMPO REAL DESDE FIRESTORE
+    fun escucharHistorialViajes() {
+        listenerHistorial?.remove()
+        listenerHistorial = db.collection("viajes")
+            .whereEqualTo("estado", "finalizado")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                historialViajes.clear()
+                for (doc in snapshot.documents) {
+                    historialViajes.add(mapearDocumentoAViaje(doc))
+                }
+            }
+    }
+
+    // =========================================================================
+    // 🔐 AUTENTICACIÓN CON FIREBASE AUTH + FIRESTORE
+    // =========================================================================
+
+    fun autenticarPorCorreo(
+        correo: String,
+        contrasena: String,
+        alExito: (RolUsuario) -> Unit,
+        alError: (String) -> Unit
+    ) {
+        auth.signInWithEmailAndPassword(correo.trim(), contrasena).addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                auth.currentUser?.uid?.let { uid ->
+                    db.collection("usuarios").document(uid).get().addOnSuccessListener { document ->
+                        if (document != null && document.exists()) {
+                            val rolString = document.getString("rol") ?: "PASAJERO"
+                            val nombreReal = document.getString("nombre") ?: "Usuario"
+                            val rolDetectado = try {
+                                RolUsuario.valueOf(rolString)
+                            } catch (e: Exception) {
+                                RolUsuario.PASAJERO
+                            }
+                            rolActual = rolDetectado
+                            usuarioActual = CuentaUsuario(nombreReal, correo.trim(), "", rolDetectado)
+                            if (rolDetectado == RolUsuario.CONDUCTOR) {
+                                escucharViajesDisponibles()
+                            }
+                            alExito(rolDetectado)
+                        } else {
+                            alError("No se encontró el perfil en la base de datos.")
+                        }
+                    }
+                }
+            } else {
+                alError(task.exception?.message ?: "Error al iniciar sesión")
+            }
+        }
+    }
+
+    fun registrarCuentaPorCorreo(
+        nombre: String,
+        correo: String,
+        contrasena: String,
+        rol: RolUsuario,
+        alExito: (RolUsuario) -> Unit,
+        alError: (String) -> Unit
+    ) {
+        auth.createUserWithEmailAndPassword(correo.trim(), contrasena).addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                val uid = auth.currentUser?.uid
+                val nueva = CuentaUsuario(nombre.ifBlank { rol.titulo }, correo.trim(), contrasena, rol)
+                if (uid != null) {
+                    val usuarioData = hashMapOf(
+                        "nombre" to nueva.nombre,
+                        "correo" to nueva.correo,
+                        "rol" to rol.name
+                    )
+                    db.collection("usuarios").document(uid).set(usuarioData).addOnSuccessListener {
+                        usuarioActual = nueva
+                        rolActual = rol
+                        if (rol == RolUsuario.CONDUCTOR) {
+                            escucharViajesDisponibles()
+                        }
+                        alExito(rol)
+                    }
+                }
+            } else {
+                alError(task.exception?.message ?: "Error al registrar cuenta")
+            }
+        }
+    }
+
+    fun verificarSesionActiva(alTerminar: (Boolean, RolUsuario?) -> Unit) {
+        val currentUser = auth.currentUser
+        if (currentUser == null) {
+            alTerminar(false, null)
+            return
+        }
+        db.collection("usuarios").document(currentUser.uid).get()
+            .addOnSuccessListener { doc ->
+                if (doc != null && doc.exists()) {
+                    val rolStr = doc.getString("rol") ?: "PASAJERO"
+                    val nombre = doc.getString("nombre") ?: "Usuario"
+                    val rol = try {
+                        RolUsuario.valueOf(rolStr)
+                    } catch (e: Exception) {
+                        RolUsuario.PASAJERO
+                    }
+                    rolActual = rol
+                    usuarioActual = CuentaUsuario(nombre, currentUser.email ?: "", "", rol)
+                    if (rol == RolUsuario.CONDUCTOR) {
+                        escucharViajesDisponibles()
+                    }
+                    alTerminar(true, rol)
+                } else {
+                    alTerminar(false, null)
+                }
+            }
+            .addOnFailureListener {
+                alTerminar(false, null)
+            }
+    }
+
+    fun cerrarSesion() {
+        auth.signOut()
+        usuarioActual = null
+        viajeActual = null
+        conductorCalifico = false
+        viajesDisponiblesParaConductor.clear()
+        listenerViajeActual?.remove()
+        listenerViajesPendientes?.remove()
+    }
+
+    // =========================================================================
+    // 🛠️ GESTIÓN DE CONDUCTORES, REPORTES Y PREFERENCIAS
+    // =========================================================================
+
+    fun registrarNuevoConductor(nombre: String, modeloAuto: String, placas: String, telefono: String) {
+        if (nombre.isBlank() || modeloAuto.isBlank() || placas.isBlank()) return
+        val nuevo = Conductor(
+            id = "C-0${listaConductores.size + 1}",
+            nombre = nombre.trim(),
+            modeloAuto = modeloAuto.trim(),
+            placas = placas.trim().uppercase(),
+            telefono = telefono.trim(),
+            calificacion = 5.0,
+            viajesCompletados = 0,
+            activo = true
+        )
+        listaConductores.add(nuevo)
     }
 
     fun alternarEstadoConductor(idConductor: String) {
@@ -576,13 +450,115 @@ class TaxiViewModel : ViewModel() {
     fun actualizarObservacionConductor(idConductor: String, nuevaNota: String) {
         val index = listaConductores.indexOfFirst { it.id == idConductor }
         if (index != -1) {
-            val actual = listaConductores[index]
-            listaConductores[index] = actual.copy(observacionesAdmin = nuevaNota)
+            listaConductores[index] = listaConductores[index].copy(observacionesAdmin = nuevaNota)
         }
     }
-    fun cerrarSesion() {
-        auth.signOut() // Esto le dice a Firebase: "Olvida a este usuario"
-        usuarioActual = null // Limpiamos los datos locales
-        rolActual = RolUsuario.PASAJERO // Reiniciamos el rol
+
+    fun marcarReporteComoAtendido(folio: String) {
+        val index = listaReportes.indexOfFirst { it.folio == folio }
+        if (index != -1) {
+            val actual = listaReportes[index]
+            listaReportes[index] = actual.copy(atendidoPorAdmin = !actual.atendidoPorAdmin)
+        }
+    }
+
+    fun actualizarLugaresFavoritos(nuevaCasa: String, nuevoTrabajo: String) {
+        if (nuevaCasa.isNotBlank()) direccionCasa = nuevaCasa
+        if (nuevoTrabajo.isNotBlank()) direccionTrabajo = nuevoTrabajo
+    }
+
+    fun actualizarNombrePerfil(nuevoNombre: String) {
+        if (nuevoNombre.isNotBlank()) {
+            usuarioActual = usuarioActual?.copy(nombre = nuevoNombre.trim())
+        }
+    }
+
+    fun alternarNotificaciones(activo: Boolean) {
+        notificacionesActivas = activo
+    }
+
+    fun recargarSaldoTaxiCash(monto: Double) {
+        saldoTaxiCash += monto
+    }
+
+    fun agregarNuevaTarjeta(titular: String, numeroTarjeta: String, vencimiento: String) {
+        val ultimos = numeroTarjeta.takeLast(4).ifBlank { "0000" }
+        tarjetasGuardadas.add(
+            TarjetaGuardada(
+                id = "T-${tarjetasGuardadas.size + 1}",
+                titular = titular,
+                ultimosCuatro = ultimos,
+                vencimiento = vencimiento,
+                esPredeterminada = tarjetasGuardadas.isEmpty()
+            )
+        )
+    }
+
+    fun seleccionarTarjetaPredeterminada(idTarjeta: String) {
+        for (i in tarjetasGuardadas.indices) {
+            val t = tarjetasGuardadas[i]
+            tarjetasGuardadas[i] = t.copy(esPredeterminada = t.id == idTarjeta)
+        }
+    }
+
+    fun eliminarTarjeta(idTarjeta: String) {
+        tarjetasGuardadas.removeAll { it.id == idTarjeta }
+    }
+
+    fun enviarReporteProblema(motivo: String, conductor: String, desc: String) {
+        listaReportes.add(
+            ReporteProblema(
+                folio = "REP-${(100..999).random()}",
+                correoPasajero = usuarioActualCorreo,
+                motivo = motivo,
+                conductorInvolucrado = conductor,
+                descripcion = desc
+            )
+        )
+    }
+
+    // =========================================================================
+    // 🧪 CUENTAS DE PRUEBA Y DETECCIÓN DE ROL
+    // =========================================================================
+
+    fun detectarRolPorCorreo(correo: String): RolUsuario {
+        return when {
+            correo.contains("conductor", ignoreCase = true) -> RolUsuario.CONDUCTOR
+            correo.contains("admin", ignoreCase = true) -> RolUsuario.ADMIN
+            else -> RolUsuario.PASAJERO
+        }
+    }
+
+    fun autenticarUsuario(correo: String, contrasena: String, rol: RolUsuario): Boolean = false
+    fun registrarNuevaCuenta(nombre: String, correo: String, contrasena: String, rol: RolUsuario): Boolean = false
+
+    fun obtenerCuentaPorDefecto(rol: RolUsuario): CuentaUsuario {
+        return when (rol) {
+            RolUsuario.PASAJERO -> CuentaUsuario(
+                nombre = "omar soto",
+                correo = "pasajero@taxiseguro.com",
+                contrasena = "123456",
+                rol = RolUsuario.PASAJERO
+            )
+            RolUsuario.CONDUCTOR -> CuentaUsuario(
+                nombre = "Carlos Hernández",
+                correo = "conductor@taxiseguro.com",
+                contrasena = "123456",
+                rol = RolUsuario.CONDUCTOR
+            )
+            RolUsuario.ADMIN -> CuentaUsuario(
+                nombre = "administrador",
+                correo = "admin@taxiseguro.com",
+                contrasena = "admin123",
+                rol = RolUsuario.ADMIN
+            )
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        listenerViajeActual?.remove()
+        listenerViajesPendientes?.remove()
+        listenerHistorial?.remove()
     }
 }

@@ -12,7 +12,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -31,16 +30,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.taxiseguro.componentes.BarraNavegacionOvalada
-import com.example.taxiseguro.componentes.bordeLuminosoActivo
-import com.example.taxiseguro.componentes.clickConRebote
 import com.example.taxiseguro.componentes.ItemBarraOvalada
 import com.example.taxiseguro.componentes.MapaInteractivoTaxi
+import com.example.taxiseguro.componentes.bordeLuminosoActivo
+import com.example.taxiseguro.componentes.clickConRebote
 import com.example.taxiseguro.logica.TaxiViewModel
 import com.example.taxiseguro.logica.ThemeMode
 import com.example.taxiseguro.modelos.EstadoViaje
@@ -67,7 +66,18 @@ fun PantallaConductor(
     var estrellasAlPasajero by remember { mutableIntStateOf(5) }
     var etiquetaSeleccionada by remember { mutableStateOf("Puntual") }
 
-    val mostrarBarraOvalada = pestanaActiva != "inicio" || taxiViewModel.viajeActual == null
+    // Activa el listener de Firebase en tiempo real cuando el conductor está conectado
+    LaunchedEffect(estaConectado) {
+        if (estaConectado) {
+            taxiViewModel.escucharViajesDisponibles()
+        }
+    }
+
+    // Viaje en curso o la primera solicitud pendiente entrante desde Firestore
+    val viajeActivo = taxiViewModel.viajeActual
+        ?: if (estaConectado) taxiViewModel.viajesDisponiblesParaConductor.firstOrNull() else null
+
+    val mostrarBarraOvalada = pestanaActiva != "inicio" || viajeActivo == null
 
     Box(
         modifier = Modifier
@@ -110,6 +120,7 @@ fun PantallaConductor(
                         alTerminarFlujoViaje = {
                             pinIngresado = ""
                             errorPin = null
+                            taxiViewModel.cerrarViajeYGuardar()
                         }
                     )
                 }
@@ -128,8 +139,6 @@ fun PantallaConductor(
                 "cuenta" -> {
                     VistaCuentaConductor(
                         taxiViewModel = taxiViewModel,
-                        estaConectado = estaConectado,
-                        alCambiarConexion = { estaConectado = it },
                         alCerrarSesion = alCerrarSesion
                     )
                 }
@@ -166,10 +175,16 @@ private fun VistaInicioConductor(
     alCambiarEtiqueta: (String) -> Unit,
     alTerminarFlujoViaje: () -> Unit
 ) {
-    val conductorActual = taxiViewModel.listaConductores.first()
-    val viaje = taxiViewModel.viajeActual
-    val destinoMapa = taxiViewModel.lugaresDisponibles.find { it.nombre == viaje?.destino }
+    val conductorActual = taxiViewModel.listaConductores.firstOrNull()
+    val nombreConductor = taxiViewModel.usuarioActual?.nombre?.takeIf { it.isNotBlank() }
+        ?: conductorActual?.nombre
+        ?: "Carlos Hernández"
 
+    // Prioriza el viaje aceptado/en curso; si no hay, toma la solicitud entrante desde Firebase
+    val viaje = taxiViewModel.viajeActual
+        ?: if (estaConectado) taxiViewModel.viajesDisponiblesParaConductor.firstOrNull() else null
+
+    val destinoMapa = taxiViewModel.lugaresDisponibles.find { it.nombre == viaje?.destino }
     val gananciasHoy = taxiViewModel.historialViajes.sumOf { it.gananciaConductor }
 
     Column(
@@ -203,14 +218,14 @@ private fun VistaInicioConductor(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = taxiViewModel.tr("Hola, ") + "${conductorActual.nombre.substringBefore(" ")}",
+                        text = taxiViewModel.tr("Hola, ") + nombreConductor.substringBefore(" "),
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "★ ${conductorActual.calificacion}  •  ${conductorActual.placas}",
+                        text = "★ ${conductorActual?.calificacion ?: 4.9}  •  ${conductorActual?.placas ?: "A-432-LBC"}",
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp,
@@ -338,11 +353,11 @@ private fun VistaInicioConductor(
                         .togetherWith(fadeOut(animationSpec = tween(180)))
                 },
                 label = "transicionPanelConductor"
-            ) { estadoViajeActual ->
+            ) { estadoAnimado ->
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    when {
+                    when (estadoAnimado) {
                         // ESTADO 1: SIN VIAJE
-                        viaje == null -> {
+                        null -> {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -375,7 +390,7 @@ private fun VistaInicioConductor(
                                             maxLines = 1
                                         )
                                         Text(
-                                            text = if (estaConectado) taxiViewModel.tr("Recibiendo viajes") else taxiViewModel.tr("Toca para activar"),
+                                            text = if (estaConectado) taxiViewModel.tr("Recibiendo viajes en tiempo real") else taxiViewModel.tr("Toca para activar"),
                                             fontFamily = Montserrat,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 11.sp,
@@ -436,7 +451,7 @@ private fun VistaInicioConductor(
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = taxiViewModel.tr("Cuando un usuario solicite un taxi desde el perfil de Pasajero, aparecerá aquí automáticamente para que lo aceptes."),
+                                    text = taxiViewModel.tr("Cuando un usuario solicite un taxi desde otro dispositivo, aparecerá aquí automáticamente para que lo aceptes."),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 13.sp,
@@ -446,15 +461,17 @@ private fun VistaInicioConductor(
                             }
                         }
 
-                        // ESTADO 2: NUEVO VIAJE ASIGNADO
-                        viaje.estado == EstadoViaje.SOLICITADO -> {
+                        // ESTADO 2: NUEVO VIAJE ENTRANTE DESDE FIREBASE
+                        EstadoViaje.SOLICITADO -> {
+                            val solicitud = viaje ?: return@Column
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = taxiViewModel.tr("¡Nuevo Viaje Asignado!"),
+                                    text = taxiViewModel.tr("¡Nuevo Viaje Solicitado!"),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 18.sp,
@@ -467,7 +484,7 @@ private fun VistaInicioConductor(
                                         .padding(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
                                     Text(
-                                        text = "${viaje.distanciaKm} km",
+                                        text = "${solicitud.distanciaKm} km",
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 12.sp,
@@ -492,14 +509,14 @@ private fun VistaInicioConductor(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "$${viaje.montoTotal.toInt()}.00 MXN",
+                                        text = "$${solicitud.montoTotal.toInt()}.00 MXN",
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 18.sp,
                                         color = AmarilloPrincipal
                                     )
                                     Text(
-                                        text = taxiViewModel.tr(viaje.metodoPago.etiqueta),
+                                        text = taxiViewModel.tr(solicitud.metodoPago.etiqueta),
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
@@ -508,7 +525,7 @@ private fun VistaInicioConductor(
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = taxiViewModel.tr("Tu ganancia neta (90%): ") + "$${viaje.gananciaConductor} MXN  •  " + taxiViewModel.tr("App (10%): ") + "$${viaje.comisionApp} MXN",
+                                    text = taxiViewModel.tr("Tu ganancia neta (90%): ") + "$${solicitud.gananciaConductor} MXN  •  " + taxiViewModel.tr("App (10%): ") + "$${solicitud.comisionApp} MXN",
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp,
@@ -536,7 +553,7 @@ private fun VistaInicioConductor(
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Column {
                                         Text(taxiViewModel.tr("PUNTO DE PARTIDA"), fontSize = 10.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text(viaje.origen, fontSize = 14.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                                        Text(solicitud.origen, fontSize = 14.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                                     }
                                 }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -550,7 +567,7 @@ private fun VistaInicioConductor(
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Column {
                                         Text(taxiViewModel.tr("DESTINO"), fontSize = 10.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text(viaje.destino, fontSize = 14.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                                        Text(solicitud.destino, fontSize = 14.sp, fontFamily = Montserrat, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                                     }
                                 }
                             }
@@ -562,7 +579,10 @@ private fun VistaInicioConductor(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 OutlinedButton(
-                                    onClick = { taxiViewModel.rechazarViajeActual() },
+                                    onClick = {
+                                        taxiViewModel.viajesDisponiblesParaConductor.removeAll { it.id == solicitud.id }
+                                        taxiViewModel.rechazarViajeActual()
+                                    },
                                     modifier = Modifier
                                         .weight(0.38f)
                                         .height(52.dp),
@@ -580,7 +600,7 @@ private fun VistaInicioConductor(
                                 }
 
                                 Button(
-                                    onClick = { taxiViewModel.aceptarViajeComoConductor(conductorActual.id) },
+                                    onClick = { taxiViewModel.aceptarViajeComoConductor(solicitud.id) },
                                     modifier = Modifier
                                         .weight(0.62f)
                                         .height(52.dp),
@@ -603,7 +623,7 @@ private fun VistaInicioConductor(
                         }
 
                         // ESTADO 3: VALIDACIÓN DEL PIN
-                        viaje.estado == EstadoViaje.ACEPTADO -> {
+                        EstadoViaje.ACEPTADO -> {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -611,7 +631,7 @@ private fun VistaInicioConductor(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = taxiViewModel.tr("Pasajero: ") + "${viaje.correoPasajero.substringBefore("@")}",
+                                        text = taxiViewModel.tr("Pasajero: ") + "${viaje?.correoPasajero?.substringBefore("@") ?: ""}",
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 17.sp,
@@ -629,11 +649,11 @@ private fun VistaInicioConductor(
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 TextButton(
-                                    onClick = { alCambiarPin(viaje.pinSeguridad) },
+                                    onClick = { alCambiarPin(viaje?.pinSeguridad ?: "") },
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                                 ) {
                                     Text(
-                                        text = "PIN: ${viaje.pinSeguridad}",
+                                        text = "PIN: ${viaje?.pinSeguridad ?: ""}",
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 13.sp,
@@ -702,7 +722,7 @@ private fun VistaInicioConductor(
                                 value = pinIngresado,
                                 onValueChange = alCambiarPin,
                                 placeholder = {
-                                    Text(taxiViewModel.tr("Escribe los 4 dígitos del PIN") + " (${viaje.pinSeguridad})", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(taxiViewModel.tr("Escribe los 4 dígitos del PIN") + " (${viaje?.pinSeguridad ?: ""})", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                                 singleLine = true,
@@ -736,7 +756,7 @@ private fun VistaInicioConductor(
                             Spacer(modifier = Modifier.height(14.dp))
 
                             Button(
-                                onClick = { alValidarPinEIniciar(viaje.pinSeguridad) },
+                                onClick = { alValidarPinEIniciar(viaje?.pinSeguridad ?: "") },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(54.dp),
@@ -760,7 +780,7 @@ private fun VistaInicioConductor(
                         }
 
                         // ESTADO 4: VIAJE EN CURSO
-                        viaje.estado == EstadoViaje.EN_CAMINO -> {
+                        EstadoViaje.EN_CAMINO -> {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -775,7 +795,7 @@ private fun VistaInicioConductor(
                                         color = AmarilloPrincipal
                                     )
                                     Text(
-                                        text = viaje.destino,
+                                        text = viaje?.destino ?: "",
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 18.sp,
@@ -790,7 +810,7 @@ private fun VistaInicioConductor(
                                         .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
                                     Text(
-                                        text = taxiViewModel.tr("Pago simulado OK"),
+                                        text = taxiViewModel.tr("En ruta activa"),
                                         fontFamily = Montserrat,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 11.sp,
@@ -814,15 +834,15 @@ private fun VistaInicioConductor(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text(taxiViewModel.tr("Monto del trayecto") + " (${viaje.distanciaKm} km):", fontFamily = Montserrat, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text("$${viaje.montoTotal.toInt()}.00 MXN", fontFamily = Montserrat, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                                    Text(taxiViewModel.tr("Monto del trayecto") + " (${viaje?.distanciaKm ?: 0.0} km):", fontFamily = Montserrat, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("$${viaje?.montoTotal?.toInt() ?: 0}.00 MXN", fontFamily = Montserrat, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                                 }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(taxiViewModel.tr("Comisión Taxi Seguro (10%):"), fontFamily = Montserrat, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text("-$${viaje.comisionApp} MXN", fontFamily = Montserrat, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = RojoError)
+                                    Text("-$${viaje?.comisionApp ?: 0.0} MXN", fontFamily = Montserrat, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = RojoError)
                                 }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 Row(
@@ -830,7 +850,7 @@ private fun VistaInicioConductor(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(taxiViewModel.tr("Ganancia neta para ti (90%):"), fontFamily = Montserrat, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                                    Text("$${viaje.gananciaConductor} MXN", fontFamily = Montserrat, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = AmarilloPrincipal)
+                                    Text("$${viaje?.gananciaConductor ?: 0.0} MXN", fontFamily = Montserrat, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = AmarilloPrincipal)
                                 }
                             }
 
@@ -861,7 +881,7 @@ private fun VistaInicioConductor(
                         }
 
                         // ESTADO 5: VIAJE FINALIZADO
-                        viaje.estado == EstadoViaje.FINALIZADO -> {
+                        EstadoViaje.FINALIZADO -> {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally
@@ -875,7 +895,7 @@ private fun VistaInicioConductor(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = taxiViewModel.tr("Cobrado: ") + "$${viaje.montoTotal.toInt()}.00 MXN (${taxiViewModel.tr(viaje.metodoPago.etiqueta)}) • " + taxiViewModel.tr("Tu 90%: ") + "$${viaje.gananciaConductor} MXN",
+                                    text = taxiViewModel.tr("Cobrado: ") + "$${viaje?.montoTotal?.toInt() ?: 0}.00 MXN (${taxiViewModel.tr(viaje?.metodoPago?.etiqueta ?: "")}) • " + taxiViewModel.tr("Tu 90%: ") + "$${viaje?.gananciaConductor ?: 0.0} MXN",
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
@@ -939,7 +959,6 @@ private fun VistaInicioConductor(
 
                                 Spacer(modifier = Modifier.height(16.dp))
 
-                                // --- LÓGICA DE EVALUACIÓN DEL CONDUCTOR ---
                                 if (!taxiViewModel.conductorCalifico) {
                                     Button(
                                         onClick = {
@@ -964,19 +983,28 @@ private fun VistaInicioConductor(
                                         )
                                     }
                                 } else {
-                                    Text(
-                                        text = taxiViewModel.tr("Calificación enviada. Esperando al pasajero..."),
-                                        fontFamily = Montserrat,
-                                        fontWeight = FontWeight.Bold,
-                                        color = AmarilloPrincipal,
-                                        textAlign = TextAlign.Center,
+                                    Button(
+                                        onClick = alTerminarFlujoViaje,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(16.dp)
-                                    )
+                                            .height(52.dp),
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = AmarilloPrincipal,
+                                            contentColor = Color.Black
+                                        )
+                                    ) {
+                                        Text(
+                                            text = taxiViewModel.tr("Listo • Esperar nuevo viaje"),
+                                            fontFamily = Montserrat,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 13.5.sp
+                                        )
+                                    }
                                 }
                             }
                         }
+                        else -> {}
                     }
                 }
             }
@@ -985,14 +1013,14 @@ private fun VistaInicioConductor(
 }
 
 // =============================================================================
-// PESTAÑA 2: SOLICITUDES ENTRANTES REALES
+// PESTAÑA 2: SOLICITUDES ENTRANTES REALES DESDE FIRESTORE
 // =============================================================================
 @Composable
 private fun VistaSolicitudesConductor(
     taxiViewModel: TaxiViewModel,
     alIrAlMapa: () -> Unit
 ) {
-    val viaje = taxiViewModel.viajeActual
+    val pendientes = taxiViewModel.viajesDisponiblesParaConductor
 
     Column(
         modifier = Modifier
@@ -1020,7 +1048,7 @@ private fun VistaSolicitudesConductor(
 
         Spacer(modifier = Modifier.height(22.dp))
 
-        if (viaje == null) {
+        if (pendientes.isEmpty() && taxiViewModel.viajeActual == null) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1046,7 +1074,7 @@ private fun VistaSolicitudesConductor(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = taxiViewModel.tr("Pide un viaje desde la sesión de Pasajero y aparecerá aquí para aceptarlo."),
+                    text = taxiViewModel.tr("Pide un viaje desde la sesión de Pasajero y aparecerá aquí al instante."),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
@@ -1055,59 +1083,77 @@ private fun VistaSolicitudesConductor(
                 )
             }
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(2.dp, AmarilloPrincipal, RoundedCornerShape(18.dp))
-                    .padding(18.dp)
-            ) {
-                Text(
-                    text = taxiViewModel.tr("Solicitud activa") + " (${viaje.estado.name})",
-                    fontFamily = Montserrat,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp,
-                    color = AmarilloPrincipal
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = taxiViewModel.tr("Destino: ") + viaje.destino,
-                    fontFamily = Montserrat,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = taxiViewModel.tr("Origen: ") + "${viaje.origen} • ${viaje.distanciaKm} km",
-                    fontFamily = Montserrat,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = taxiViewModel.tr("Tarifa: ") + "$${viaje.montoTotal.toInt()} MXN  |  " + taxiViewModel.tr("Tu 90%: ") + "$${viaje.gananciaConductor} MXN",
-                    fontFamily = Montserrat,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp,
-                    color = AmarilloPrincipal
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Button(
-                    onClick = alIrAlMapa,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AmarilloPrincipal,
-                        contentColor = Color.Black
-                    )
+            val listaMostrar = if (taxiViewModel.viajeActual != null) {
+                listOfNotNull(taxiViewModel.viajeActual)
+            } else {
+                pendientes.toList()
+            }
+
+            listaMostrar.forEach { viaje ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(2.dp, AmarilloPrincipal, RoundedCornerShape(18.dp))
+                        .padding(18.dp)
                 ) {
                     Text(
-                        text = taxiViewModel.tr("Ver en el mapa y atender viaje"),
+                        text = taxiViewModel.tr("Solicitud") + " (${viaje.estado.name})",
                         fontFamily = Montserrat,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
+                        color = AmarilloPrincipal
                     )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = taxiViewModel.tr("Destino: ") + viaje.destino,
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = taxiViewModel.tr("Origen: ") + "${viaje.origen} • ${viaje.distanciaKm} km",
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = taxiViewModel.tr("Tarifa: ") + "$${viaje.montoTotal.toInt()} MXN  |  " + taxiViewModel.tr("Tu 90%: ") + "$${viaje.gananciaConductor} MXN",
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 15.sp,
+                        color = AmarilloPrincipal
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = {
+                            if (viaje.estado == EstadoViaje.SOLICITADO) {
+                                taxiViewModel.aceptarViajeComoConductor(viaje.id)
+                            }
+                            alIrAlMapa()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AmarilloPrincipal,
+                            contentColor = Color.Black
+                        )
+                    ) {
+                        Text(
+                            text = if (viaje.estado == EstadoViaje.SOLICITADO) {
+                                taxiViewModel.tr("Aceptar y ver en el mapa")
+                            } else {
+                                taxiViewModel.tr("Ver viaje activo en el mapa")
+                            },
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
                 }
             }
         }
@@ -1304,11 +1350,12 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
 @Composable
 private fun VistaCuentaConductor(
     taxiViewModel: TaxiViewModel,
-    estaConectado: Boolean,
-    alCambiarConexion: (Boolean) -> Unit,
     alCerrarSesion: () -> Unit
 ) {
-    val conductor = taxiViewModel.listaConductores.first()
+    val conductor = taxiViewModel.listaConductores.firstOrNull()
+    val nombreMostrar = taxiViewModel.usuarioActual?.nombre?.takeIf { it.isNotBlank() }
+        ?: conductor?.nombre
+        ?: "Carlos Hernández"
     var mostrarMenuTema by remember { mutableStateOf(false) }
 
     Column(
@@ -1327,14 +1374,14 @@ private fun VistaCuentaConductor(
         ) {
             Column {
                 Text(
-                    text = conductor.nombre,
+                    text = nombreMostrar,
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 18.sp,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = taxiViewModel.tr("Calificación: ") + "★ ${conductor.calificacion} (${conductor.viajesCompletados} ${taxiViewModel.tr("viajes")})",
+                    text = taxiViewModel.tr("Calificación: ") + "★ ${conductor?.calificacion ?: 4.9} (${conductor?.viajesCompletados ?: 148} ${taxiViewModel.tr("viajes")})",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
@@ -1375,9 +1422,9 @@ private fun VistaCuentaConductor(
                 fontSize = 16.sp,
                 color = AmarilloPrincipal
             )
-            Text(taxiViewModel.tr("Vehículo: ") + conductor.modeloAuto, fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-            Text(taxiViewModel.tr("Placas: ") + conductor.placas, fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-            Text(taxiViewModel.tr("Teléfono: ") + conductor.telefono, fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(taxiViewModel.tr("Vehículo: ") + (conductor?.modeloAuto ?: "Nissan Versa Blanco"), fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(taxiViewModel.tr("Placas: ") + (conductor?.placas ?: "A-432-LBC"), fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(taxiViewModel.tr("Teléfono: ") + (conductor?.telefono ?: "447 102 3344"), fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(
                 text = taxiViewModel.tr("Observación del Administrador:"),
@@ -1387,7 +1434,7 @@ private fun VistaCuentaConductor(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = conductor.observacionesAdmin,
+                text = conductor?.observacionesAdmin ?: "Documentación en regla",
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.Medium,
                 fontSize = 13.sp,

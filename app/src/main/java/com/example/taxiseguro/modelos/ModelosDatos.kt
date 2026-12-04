@@ -21,7 +21,6 @@ data class LugarMaravatio(
 )
 
 val lugaresDisponibles = listOf(
-    // Usamos coordenadas reales aproximadas de Maravatío
     LugarMaravatio("Jardín Juárez (Centro)", "Calle Madero s/n, Centro", 19.8925, -100.4428, 2.4, 0.48f, 0.42f),
     LugarMaravatio("Parque Melchor Ocampo", "Av. Leona Vicario, Maravatío", 19.8950, -100.4400, 3.5, 0.68f, 0.28f),
     LugarMaravatio("Central de Autobuses", "Blvd. Lázaro Cárdenas 120", 19.8850, -100.4500, 4.2, 0.28f, 0.65f),
@@ -30,11 +29,7 @@ val lugaresDisponibles = listOf(
 )
 
 enum class EstadoViaje {
-    SIN_VIAJE,
-    SOLICITADO,
-    ACEPTADO,
-    EN_CAMINO,
-    FINALIZADO
+    SIN_VIAJE, SOLICITADO, ACEPTADO, EN_CAMINO, FINALIZADO
 }
 
 enum class MetodoPago(val etiqueta: String) {
@@ -57,39 +52,34 @@ data class Conductor(
     val posY: Float = 0.5f
 )
 
+// MODELO ADAPTADO PARA FIREBASE EN TIEMPO REAL
 data class Viaje(
-    val id: String,
-    val correoPasajero: String,
-    val origen: String,
-    val destino: String,
-    val categoriaTaxi: String,
-    val distanciaKm: Double,
-    val montoTotal: Double,
-    val comisionApp: Double,
-    val gananciaConductor: Double,
-    val metodoPago: MetodoPago,
+    val id: String = "",
+    val pasajeroId: String = "",
+    val correoPasajero: String = "",
+    val origen: String = "",
+    val destino: String = "",
+    val categoriaTaxi: String = "",
+    val distanciaKm: Double = 0.0,
+    val montoTotal: Double = 0.0,
+    val comisionApp: Double = 0.0,
+    val gananciaConductor: Double = 0.0,
+    val metodoPago: MetodoPago = MetodoPago.EFECTIVO,
     val pagoProcesado: Boolean = false,
     val pinSeguridad: String = "2748",
-    val conductorAsignado: Conductor? = null,
+    val conductorId: String = "ninguno",
+    val conductorNombre: String = "ninguno",
     val estado: EstadoViaje = EstadoViaje.SOLICITADO,
     val calificacionAlConductor: Int? = null,
     val calificacionAlPasajero: Int? = null
 )
 
 data class TarjetaGuardada(
-    val id: String,
-    val titular: String,
-    val ultimosCuatro: String,
-    val vencimiento: String,
-    val tipo: String = "Visa",
-    val esPredeterminada: Boolean = false
+    val id: String, val titular: String, val ultimosCuatro: String,
+    val vencimiento: String, val tipo: String = "Visa", val esPredeterminada: Boolean = false
 )
 
 data class ReporteProblema(
-    val folio: String,
-    val correoPasajero: String,
-    val motivo: String,
-    val conductorInvolucrado: String,
-    val descripcion: String,
-    val atendidoPorAdmin: Boolean = false
+    val folio: String, val correoPasajero: String, val motivo: String,
+    val conductorInvolucrado: String, val descripcion: String, val atendidoPorAdmin: Boolean = false
 )

@@ -853,7 +853,8 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "${taxiViewModel.tr("Unidad: ")}${viaje.conductorAsignado?.nombre ?: "Asignado"} • ${taxiViewModel.tr("Pasajero: ")}${viaje.correoPasajero}",
+                        text = "${taxiViewModel.tr("Unidad: ")}${viaje.conductorNombre} • ${taxiViewModel.tr("Pasajero: ")}${viaje.correoPasajero}",
+
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
