@@ -979,13 +979,15 @@ private fun DialogoCuadroEmpresa(
     val context = LocalContext.current
     val verdeWhatsApp = Color(0xFF25D366)
 
-    val valores = listOf(
-        "Seguridad" to "Priorizamos la tranquilidad de pasajeros y conductores en cada trayecto mediante códigos de verificación y trazabilidad visual del viaje.",
-        "Transparencia" to "Promovemos reglas claras en tarifas, rutas y ganancias, asignando el 90% del ingreso al conductor y el 10% a la operación de la plataforma.",
-        "Compromiso local" to "Diseñamos pensando en el contexto, las calles y las dinámicas cotidianas de Maravatío, Michoacán.",
-        "Usabilidad" to "Apostamos por interfaces intuitivas, rápidas y de alto contraste que faciliten su uso en el día a día.",
-        "Responsabilidad" to "Actuamos con ética, orden y enfoque de mejora continua tanto en el desarrollo del software como en el servicio a la comunidad."
-    )
+    val valores = remember(taxiViewModel.idiomaActual) {
+        listOf(
+            taxiViewModel.tr("Seguridad") to taxiViewModel.tr("Priorizamos la tranquilidad de pasajeros y conductores en cada trayecto mediante códigos de verificación y trazabilidad visual del viaje."),
+            taxiViewModel.tr("Transparencia") to taxiViewModel.tr("Promovemos reglas claras en tarifas, rutas y ganancias, asignando el 90% del ingreso al conductor y el 10% a la operación de la plataforma."),
+            taxiViewModel.tr("Compromiso local") to taxiViewModel.tr("Diseñamos pensando en el contexto, las calles y las dinámicas cotidianas de Maravatío, Michoacán."),
+            taxiViewModel.tr("Usabilidad") to taxiViewModel.tr("Apostamos por interfaces intuitivas, rápidas y de alto contraste que faciliten su uso en el día a día."),
+            taxiViewModel.tr("Responsabilidad") to taxiViewModel.tr("Actuamos con ética, orden y enfoque de mejora continua tanto en el desarrollo del software como en el servicio a la comunidad.")
+        )
+    }
 
     Dialog(
         onDismissRequest = alCerrar,
@@ -1043,7 +1045,7 @@ private fun DialogoCuadroEmpresa(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Cerrar",
+                            contentDescription = taxiViewModel.tr("Cerrar"),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )
@@ -1074,7 +1076,7 @@ private fun DialogoCuadroEmpresa(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Taxi Seguro • Maravatío",
+                            text = taxiViewModel.tr("Taxi Seguro • Maravatío"),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp,
@@ -1085,7 +1087,7 @@ private fun DialogoCuadroEmpresa(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
-                            text = "Taxi Seguro es una aplicación móvil de transporte diseñada específicamente para modernizar y facilitar el servicio de taxis locales en Maravatío, Michoacán. La plataforma conecta de forma rápida y directa a los usuarios con conductores locales previamente registrados y verificados, ofreciendo una alternativa de movilidad segura, eficiente y confiable a través de una interfaz intuitiva y fácil de usar.",
+                            text = taxiViewModel.tr("Taxi Seguro es una aplicación móvil de transporte diseñada específicamente para modernizar y facilitar el servicio de taxis locales en Maravatío, Michoacán. La plataforma conecta de forma rápida y directa a los usuarios con conductores locales previamente registrados y verificados, ofreciendo una alternativa de movilidad segura, eficiente y confiable a través de una interfaz intuitiva y fácil de usar."),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Normal,
                             fontSize = 13.5.sp,
@@ -1109,7 +1111,7 @@ private fun DialogoCuadroEmpresa(
                                     .padding(12.dp)
                             ) {
                                 Text(
-                                    text = "Misión",
+                                    text = taxiViewModel.tr("Misión"),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 15.sp,
@@ -1117,7 +1119,7 @@ private fun DialogoCuadroEmpresa(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Brindar un servicio de transporte seguro, eficiente y accesible para los habitantes de Maravatío mediante una plataforma tecnológica que conecte de manera confiable a pasajeros con taxistas locales. Buscamos mejorar la movilidad urbana, apoyar la economía de los conductores de la región y garantizar la tranquilidad de todos nuestros usuarios en cada viaje.",
+                                    text = taxiViewModel.tr("Brindar un servicio de transporte seguro, eficiente y accesible para los habitantes de Maravatío mediante una plataforma tecnológica que conecte de manera confiable a pasajeros con taxistas locales. Buscamos mejorar la movilidad urbana, apoyar la economía de los conductores de la región y garantizar la tranquilidad de todos nuestros usuarios en cada viaje."),
                                     fontFamily = Montserrat,
                                     fontSize = 12.5.sp,
                                     lineHeight = 18.sp,
@@ -1133,7 +1135,7 @@ private fun DialogoCuadroEmpresa(
                                     .padding(12.dp)
                             ) {
                                 Text(
-                                    text = "Visión",
+                                    text = taxiViewModel.tr("Visión"),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 15.sp,
@@ -1141,7 +1143,7 @@ private fun DialogoCuadroEmpresa(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Convertirnos en la aplicación líder de movilidad en Maravatío y sus alrededores, siendo reconocidos por nuestra innovación, compromiso con la seguridad ciudadana y la mejora continua del ecosistema de transporte local. Aspiramos a establecer un nuevo estándar de calidad en el servicio de taxis en Michoacán.",
+                                    text = taxiViewModel.tr("Convertirnos en la aplicación líder de movilidad en Maravatío y sus alrededores, siendo reconocidos por nuestra innovación, compromiso con la seguridad ciudadana y la mejora continua del ecosistema de transporte local. Aspiramos a establecer un nuevo estándar de calidad en el servicio de taxis en Michoacán."),
                                     fontFamily = Montserrat,
                                     fontSize = 12.5.sp,
                                     lineHeight = 18.sp,
@@ -1150,7 +1152,7 @@ private fun DialogoCuadroEmpresa(
                             }
 
                             Text(
-                                text = "Nuestros Valores",
+                                text = taxiViewModel.tr("Nuestros Valores"),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 15.sp,
@@ -1198,7 +1200,7 @@ private fun DialogoCuadroEmpresa(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
-                            text = "Atención Oficial Taxi Seguro",
+                            text = taxiViewModel.tr("Atención Oficial Taxi Seguro"),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp,
@@ -1207,7 +1209,7 @@ private fun DialogoCuadroEmpresa(
                         )
 
                         Text(
-                            text = "Maravatío de Ocampo, Michoacán",
+                            text = taxiViewModel.tr("Maravatío de Ocampo, Michoacán"),
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp,
@@ -1237,7 +1239,7 @@ private fun DialogoCuadroEmpresa(
                             IconoLogoWhatsApp(tamano = 24.dp)
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "WhatsApp: 442 788 3500",
+                                text = taxiViewModel.tr("WhatsApp: 442 788 3500"),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 14.sp
@@ -1262,13 +1264,13 @@ private fun DialogoCuadroEmpresa(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.PhoneInTalk,
-                                contentDescription = "Llamar",
+                                contentDescription = taxiViewModel.tr("Llamar"),
                                 tint = verdeWhatsApp,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Llamar al 442 788 3500",
+                                text = taxiViewModel.tr("Llamar al 442 788 3500"),
                                 fontFamily = Montserrat,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp,
@@ -1297,14 +1299,14 @@ private fun DialogoCuadroEmpresa(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Email,
-                                contentDescription = "Correo",
+                                contentDescription = taxiViewModel.tr("Correo"),
                                 tint = AmarilloPrincipal,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Correo electrónico",
+                                    text = taxiViewModel.tr("Correo electrónico"),
                                     fontFamily = Montserrat,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
@@ -1336,9 +1338,9 @@ private fun DialogoCuadroEmpresa(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     val pestanas = listOf(
-                        SeccionEmpresaModal.NOSOTROS to "Nosotros",
-                        SeccionEmpresaModal.MISION_VISION to "Misión/Visión",
-                        SeccionEmpresaModal.CONTACTO to "Contacto"
+                        SeccionEmpresaModal.NOSOTROS to taxiViewModel.tr("Nosotros"),
+                        SeccionEmpresaModal.MISION_VISION to taxiViewModel.tr("Misión/Visión"),
+                        SeccionEmpresaModal.CONTACTO to taxiViewModel.tr("Contacto")
                     )
                     pestanas.forEach { (item, etiqueta) ->
                         val activo = seccion == item
