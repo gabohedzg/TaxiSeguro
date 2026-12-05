@@ -9,7 +9,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -26,18 +25,17 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.taxiseguro.componentes.BarraNavegacionOvalada
-import com.example.taxiseguro.componentes.bordeLuminosoActivo
-import com.example.taxiseguro.componentes.clickConRebote
 import com.example.taxiseguro.componentes.ItemBarraOvalada
 import com.example.taxiseguro.componentes.MapaInteractivoTaxi
+import com.example.taxiseguro.componentes.bordeLuminosoActivo
 import com.example.taxiseguro.logica.AppLanguage
 import com.example.taxiseguro.logica.TaxiViewModel
-import com.example.taxiseguro.logica.ThemeMode // <-- IMPORT AGREGADO
+import com.example.taxiseguro.logica.ThemeMode
 import com.example.taxiseguro.modelos.Conductor
 import com.example.taxiseguro.ui.theme.*
 
@@ -106,7 +104,7 @@ fun PantallaAdmin(
     }
 }
 
-//unidades de maravas
+// unidades de maravatío y resumen
 @Composable
 private fun VistaResumenAdmin(
     taxiViewModel: TaxiViewModel,
@@ -117,6 +115,9 @@ private fun VistaResumenAdmin(
     val totalConductores = taxiViewModel.listaConductores.size
     val comisionTotalApp = taxiViewModel.historialViajes.sumOf { it.comisionApp }
     val reportesPendientes = taxiViewModel.listaReportes.count { !it.atendidoPorAdmin }
+    val alertaSOSActiva = taxiViewModel.listaReportes.firstOrNull {
+        !it.atendidoPorAdmin && it.motivo.contains("SOS", ignoreCase = true)
+    }
 
     Column(
         modifier = Modifier
@@ -188,6 +189,44 @@ private fun VistaResumenAdmin(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // 🚨 BANNER DE ALERTA SOS EN TIEMPO REAL
+        if (alertaSOSActiva != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(RojoError)
+                    .clickable { alIrAReportes() }
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(28.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "${alertaSOSActiva.motivo} • ${alertaSOSActiva.folio}",
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
+                        color = Color.White
+                    )
+                    Text(
+                        text = "${alertaSOSActiva.conductorInvolucrado} • ${taxiViewModel.tr("Toca para atender")}",
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = Color.White.copy(alpha = 0.92f)
+                    )
+                }
+            }
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -203,7 +242,7 @@ private fun VistaResumenAdmin(
             )
             TarjetaMetricaAdmin(
                 titulo = taxiViewModel.tr("Comisión App (10%)"),
-                valor = "$${comisionTotalApp} MXN",
+                valor = "$${String.format("%.2f", comisionTotalApp)} MXN",
                 subtitulo = "${taxiViewModel.historialViajes.size} ${taxiViewModel.tr("viajes cerrados")}",
                 icono = Icons.Default.Paid,
                 modifier = Modifier.weight(1f)
@@ -340,7 +379,7 @@ private fun TarjetaMetricaAdmin(
     }
 }
 
-//gestion de conductores y dar de alta nuevos taxis
+// gestión de conductores y coautores en tiempo real
 @Composable
 private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
     var mostrarFormularioAlta by remember { mutableStateOf(false) }
@@ -348,6 +387,7 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
     var nuevoModelo by remember { mutableStateOf("") }
     var nuevasPlacas by remember { mutableStateOf("") }
     var nuevoTelefono by remember { mutableStateOf("") }
+    var nuevosCoautores by remember { mutableStateOf("") }
 
     var conductorEditandoNota by remember { mutableStateOf<Conductor?>(null) }
     var textoNotaTemp by remember { mutableStateOf("") }
@@ -368,14 +408,14 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Conductores",
+                    text = taxiViewModel.tr("Conductores"),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 22.sp,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = taxiViewModel.tr("Activa, suspende o registra nuevas unidades"),
+                    text = taxiViewModel.tr("Activa, suspende o registra nuevas unidades y coautores"),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
@@ -422,7 +462,7 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = taxiViewModel.tr("Dar de alta nuevo conductor y unidad"),
+                    text = taxiViewModel.tr("Dar de alta nuevo conductor y coautores"),
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.sp,
@@ -498,18 +538,37 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                     )
                 }
 
+                OutlinedTextField(
+                    value = nuevosCoautores,
+                    onValueChange = { nuevosCoautores = it },
+                    placeholder = { Text(taxiViewModel.tr("Coautores / Socios (separados por coma)"), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        focusedBorderColor = AmarilloPrincipal,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    )
+                )
+
                 Button(
                     onClick = {
                         taxiViewModel.registrarNuevoConductor(
                             nombre = nuevoNombre,
                             modeloAuto = nuevoModelo,
                             placas = nuevasPlacas,
-                            telefono = nuevoTelefono
+                            telefono = nuevoTelefono,
+                            coautoresTexto = nuevosCoautores
                         )
                         nuevoNombre = ""
                         nuevoModelo = ""
                         nuevasPlacas = ""
                         nuevoTelefono = ""
+                        nuevosCoautores = ""
                         mostrarFormularioAlta = false
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -570,6 +629,16 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
                             fontSize = 12.sp,
                             color = AmarilloPrincipal
                         )
+                        if (conductor.coautores.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "${taxiViewModel.tr("Coautores: ")}${conductor.coautores.joinToString(", ")}",
+                                fontFamily = Montserrat,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
 
                     Switch(
@@ -676,7 +745,7 @@ private fun VistaConductoresAdmin(taxiViewModel: TaxiViewModel) {
     }
 }
 
-//finanzas y comisiones
+// finanzas y comisiones en tiempo real
 @Composable
 private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
     val volumenBruto = taxiViewModel.historialViajes.sumOf { it.montoTotal }
@@ -742,7 +811,7 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "$${comisionApp10} MXN",
+                text = "$${String.format("%.2f", comisionApp10)} MXN",
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 34.sp,
@@ -766,7 +835,7 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${taxiViewModel.tr("Choferes (90%): ")}$${pagoConductores90} MXN",
+                    text = "${taxiViewModel.tr("Choferes (90%): ")}$${String.format("%.2f", pagoConductores90)} MXN",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.5.sp,
@@ -778,6 +847,76 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
         }
 
         Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = taxiViewModel.tr("Balance por Unidad y Coautores"),
+            fontFamily = Montserrat,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        taxiViewModel.listaConductores.forEach { cond ->
+            val viajesCond = taxiViewModel.historialViajes.filter {
+                it.conductorNombre.equals(cond.nombre, ignoreCase = true)
+            }
+            val generadoBruto = viajesCond.sumOf { it.montoTotal }
+            val comisionGenerada = viajesCond.sumOf { it.comisionApp }
+            val netoChofer = viajesCond.sumOf { it.gananciaConductor }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 5.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                    .padding(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${cond.nombre} (${cond.placas})",
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.5.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (cond.coautores.isNotEmpty()) {
+                            Text(
+                                text = "${taxiViewModel.tr("Coautores: ")}${cond.coautores.joinToString(", ")}",
+                                fontFamily = Montserrat,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 11.5.sp,
+                                color = AmarilloPrincipal
+                            )
+                        }
+                    }
+                    Text(
+                        text = "+$${String.format("%.2f", comisionGenerada)} MXN",
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
+                        color = VerdeExito
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "${viajesCond.size} ${taxiViewModel.tr("viajes")} • ${taxiViewModel.tr("Bruto: ")}$${generadoBruto.toInt()} MXN • ${taxiViewModel.tr("Chofer: ")}$${String.format("%.2f", netoChofer)} MXN",
+                    fontFamily = Montserrat,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
 
         Text(
             text = taxiViewModel.tr("Auditoría de viajes y métodos de pago"),
@@ -854,7 +993,6 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
                     )
                     Text(
                         text = "${taxiViewModel.tr("Unidad: ")}${viaje.conductorNombre} • ${taxiViewModel.tr("Pasajero: ")}${viaje.correoPasajero}",
-
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
@@ -866,13 +1004,12 @@ private fun VistaFinanzasAdmin(taxiViewModel: TaxiViewModel) {
     }
 }
 
-//reportes y cierre de sesion
+// reportes y cierre de sesión
 @Composable
 private fun VistaReportesYCuentaAdmin(
     taxiViewModel: TaxiViewModel,
     alCerrarSesion: () -> Unit
 ) {
-    // menu del tema
     var mostrarMenuTema by remember { mutableStateOf(false) }
 
     Column(
@@ -892,7 +1029,7 @@ private fun VistaReportesYCuentaAdmin(
             color = MaterialTheme.colorScheme.onBackground
         )
         Text(
-            text = taxiViewModel.tr("Incidencias enviadas por los pasajeros desde la app"),
+            text = taxiViewModel.tr("Incidencias y alertas SOS en tiempo real"),
             fontFamily = Montserrat,
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
@@ -926,7 +1063,7 @@ private fun VistaReportesYCuentaAdmin(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = taxiViewModel.tr("Cuando un pasajero envíe un reporte desde su pestaña Cuenta, aparecerá aquí con su folio."),
+                    text = taxiViewModel.tr("Cuando un pasajero envíe un reporte o active el botón SOS, aparecerá aquí al instante."),
                     fontFamily = Montserrat,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -964,8 +1101,10 @@ private fun VistaReportesYCuentaAdmin(
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp,
-                            color = AmarilloPrincipal
+                            color = if (rep.motivo.contains("SOS", ignoreCase = true) && !rep.atendidoPorAdmin) RojoError else AmarilloPrincipal,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
@@ -1082,7 +1221,6 @@ private fun VistaReportesYCuentaAdmin(
                 }
             }
         }
-        // fin menu del tema
 
         Spacer(modifier = Modifier.height(14.dp))
 

@@ -622,7 +622,7 @@ private fun VistaInicioConductor(
                             }
                         }
 
-                        // ESTADO 3: VALIDACIÓN DEL PIN
+                        // ESTADO 3: VALIDACIÓN DEL PIN Y MENSAJES RÁPIDOS
                         EstadoViaje.ACEPTADO -> {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -661,6 +661,56 @@ private fun VistaInicioConductor(
                                         maxLines = 1,
                                         softWrap = false
                                     )
+                                }
+                            }
+
+                            // 💬 MENSAJE RÁPIDO RECIBIDO Y CHIPS DE 1 TOQUE DEL CONDUCTOR
+                            if (!viaje?.mensajeRapido.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(AmarilloPrincipal.copy(alpha = 0.16f))
+                                        .border(1.dp, AmarilloPrincipal, RoundedCornerShape(12.dp))
+                                        .padding(10.dp)
+                                ) {
+                                    Text(
+                                        text = "💬 ${viaje?.mensajeRapido}",
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.5.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf("Ya llegué al punto", "Enciendo intermitentes", "Te espero enfrente").forEach { msg ->
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(50))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                                            .border(1.dp, AmarilloPrincipal.copy(alpha = 0.4f), RoundedCornerShape(50))
+                                            .clickable { taxiViewModel.enviarMensajeRapido(msg) }
+                                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = taxiViewModel.tr(msg),
+                                            fontFamily = Montserrat,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 10.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
                                 }
                             }
 
@@ -1161,13 +1211,18 @@ private fun VistaSolicitudesConductor(
 }
 
 // =============================================================================
-// PESTAÑA 3: GANANCIAS Y DESGLOSE
+// PESTAÑA 3: GANANCIAS Y SALDO EN TIEMPO REAL
 // =============================================================================
 @Composable
 private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
     val totalBruto = taxiViewModel.historialViajes.sumOf { it.montoTotal }
     val totalComisionApp = taxiViewModel.historialViajes.sumOf { it.comisionApp }
     val totalNetoConductor = taxiViewModel.historialViajes.sumOf { it.gananciaConductor }
+
+    // Saldo en cartera: abona 90% en digital y descuenta 10% de comisión en efectivo
+    val saldoCarteraReal = taxiViewModel.historialViajes.sumOf { viaje ->
+        if (viaje.metodoPago.name == "EFECTIVO") -viaje.comisionApp else viaje.gananciaConductor
+    }
 
     Column(
         modifier = Modifier
@@ -1179,14 +1234,14 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
             .padding(bottom = 95.dp)
     ) {
         Text(
-            text = taxiViewModel.tr("Ganancias"),
+            text = taxiViewModel.tr("Ganancias y Saldo"),
             fontFamily = Montserrat,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 18.sp,
             color = MaterialTheme.colorScheme.onBackground
         )
         Text(
-            text = taxiViewModel.tr("Balance transparente (90% Conductor / 10% Taxi Seguro)"),
+            text = taxiViewModel.tr("Balance en tiempo real (90% Conductor / 10% App)"),
             fontFamily = Montserrat,
             fontWeight = FontWeight.Medium,
             fontSize = 14.sp,
@@ -1219,16 +1274,36 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
                 )
                 .padding(20.dp)
         ) {
-            Text(
-                text = taxiViewModel.tr("GANANCIA NETA ACUMULADA (90%)"),
-                fontFamily = Montserrat,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 12.sp,
-                color = Color.Black
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = taxiViewModel.tr("GANANCIA NETA (90%)"),
+                    fontFamily = Montserrat,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 11.sp,
+                    color = Color.Black
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.Black)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "${taxiViewModel.tr("Cartera: ")}${if (saldoCarteraReal >= 0) "+" else ""}$${String.format("%.2f", saldoCarteraReal)}",
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 11.sp,
+                        color = if (saldoCarteraReal >= 0) AmarilloPrincipal else RojoError
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "$${totalNetoConductor} MXN",
+                text = "$${String.format("%.2f", totalNetoConductor)} MXN",
                 fontFamily = Montserrat,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 34.sp,
@@ -1252,7 +1327,7 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = taxiViewModel.tr("Retención (10%): ") + "-$${totalComisionApp} MXN",
+                    text = taxiViewModel.tr("Comisión (10%): ") + "-$${String.format("%.2f", totalComisionApp)} MXN",
                     fontFamily = Montserrat,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.5.sp,
@@ -1266,7 +1341,7 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
         Spacer(modifier = Modifier.height(22.dp))
 
         Text(
-            text = taxiViewModel.tr("Desglose por viaje realizado"),
+            text = taxiViewModel.tr("Movimientos por viaje en tiempo real"),
             fontFamily = Montserrat,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 17.sp,
@@ -1286,7 +1361,7 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = taxiViewModel.tr("Completa tu primer viaje para ver aquí el desglose del 10% y tu ganancia."),
+                    text = taxiViewModel.tr("Completa tu primer viaje para ver aquí el aumento o descuento en tu saldo."),
                     fontFamily = Montserrat,
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1295,6 +1370,10 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
             }
         } else {
             taxiViewModel.historialViajes.forEach { v ->
+                val esEfectivo = v.metodoPago.name == "EFECTIVO"
+                val impactoCartera = if (esEfectivo) "-$${v.comisionApp} MXN (10%)" else "+$${v.gananciaConductor} MXN (90%)"
+                val colorImpacto = if (esEfectivo) RojoError else VerdeExito
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1321,18 +1400,18 @@ private fun VistaGananciasConductor(taxiViewModel: TaxiViewModel) {
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "+$${v.gananciaConductor} MXN",
+                            text = impactoCartera,
                             fontFamily = Montserrat,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp,
-                            color = AmarilloPrincipal,
+                            fontSize = 12.5.sp,
+                            color = colorImpacto,
                             maxLines = 1,
                             softWrap = false
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = taxiViewModel.tr("Trayecto: ") + "$${v.montoTotal.toInt()} MXN (${taxiViewModel.tr(v.metodoPago.etiqueta)}) • " + taxiViewModel.tr("Comisión 10%: ") + "-$${v.comisionApp} MXN",
+                        text = taxiViewModel.tr("Total viaje: ") + "$${v.montoTotal.toInt()} MXN (${taxiViewModel.tr(v.metodoPago.etiqueta)}) • " + taxiViewModel.tr("Neto: ") + "$${v.gananciaConductor} MXN",
                         fontFamily = Montserrat,
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.sp,

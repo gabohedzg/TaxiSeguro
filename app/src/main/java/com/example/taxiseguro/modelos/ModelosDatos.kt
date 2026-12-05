@@ -49,7 +49,8 @@ data class Conductor(
     val activo: Boolean = true,
     val observacionesAdmin: String = "Documentación en regla",
     val posX: Float = 0.5f,
-    val posY: Float = 0.5f
+    val posY: Float = 0.5f,
+    val coautores: List<String> = emptyList()
 )
 
 // MODELO ADAPTADO PARA FIREBASE EN TIEMPO REAL
@@ -71,7 +72,9 @@ data class Viaje(
     val conductorNombre: String = "ninguno",
     val estado: EstadoViaje = EstadoViaje.SOLICITADO,
     val calificacionAlConductor: Int? = null,
-    val calificacionAlPasajero: Int? = null
+    val calificacionAlPasajero: Int? = null,
+    val alertaSOS: Boolean = false,
+    val mensajeRapido: String = ""
 )
 
 data class TarjetaGuardada(

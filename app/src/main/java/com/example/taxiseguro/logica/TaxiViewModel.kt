@@ -44,9 +44,13 @@ class TaxiViewModel : ViewModel() {
     private var listenerViajeActual: ListenerRegistration? = null
     private var listenerViajesPendientes: ListenerRegistration? = null
     private var listenerHistorial: ListenerRegistration? = null
+    private var listenerConductores: ListenerRegistration? = null
+    private var listenerReportes: ListenerRegistration? = null
 
     init {
         escucharHistorialViajes()
+        escucharConductores()
+        escucharReportes()
     }
 
     // --- CÁLCULOS GEOGRÁFICOS Y TARIFAS ---
@@ -114,10 +118,6 @@ class TaxiViewModel : ViewModel() {
 
     val conductores: List<Conductor> get() = listaConductores
 
-    // =========================================================================
-    // 🔥 LÓGICA DE FIREBASE FIRESTORE EN TIEMPO REAL 🔥
-    // =========================================================================
-
     private fun mapearDocumentoAViaje(doc: DocumentSnapshot): Viaje {
         val estadoStr = doc.getString("estado") ?: "pendiente"
         val estadoEnum = when (estadoStr.lowercase()) {
@@ -152,11 +152,13 @@ class TaxiViewModel : ViewModel() {
             conductorNombre = doc.getString("conductorNombre") ?: "Buscando conductor...",
             estado = estadoEnum,
             calificacionAlConductor = doc.getLong("calificacion")?.toInt(),
-            calificacionAlPasajero = doc.getLong("calificacionAlPasajero")?.toInt()
+            calificacionAlPasajero = doc.getLong("calificacionAlPasajero")?.toInt(),
+            alertaSOS = doc.getBoolean("alertaSOS") ?: false,
+            mensajeRapido = doc.getString("mensajeRapido") ?: ""
         )
     }
 
-    // 1. PASAJERO: CREA EL VIAJE EN FIRESTORE (con marca de tiempo para ordenar)
+    // 1. PASAJERO: CREA EL VIAJE EN FIRESTORE
     fun solicitarViaje(
         origen: String,
         destino: String,
@@ -188,27 +190,28 @@ class TaxiViewModel : ViewModel() {
             "conductor" to "ninguno",
             "conductorNombre" to "Buscando conductor...",
             "estado" to "pendiente",
+            "alertaSOS" to false,
+            "mensajeRapido" to "",
             "timestamp" to System.currentTimeMillis()
         )
         db.collection("viajes").add(nuevoViajeData).addOnSuccessListener { docRef ->
             escucharViajeActual(docRef.id)
         }
     }
-        // 2. PASAJERO Y CONDUCTOR: ESCUCHAN UN VIAJE EN ESPECÍFICO
-        fun escucharViajeActual(viajeId: String? = null) {
-            val id = viajeId ?: return
-            listenerViajeActual?.remove()
-            listenerViajeActual = db.collection("viajes").document(id)
-                .addSnapshotListener { snapshot, error ->
-                    if (error != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
-                    val viajeMapeado = mapearDocumentoAViaje(snapshot)
-                    viajeActual = viajeMapeado
-                    conductorCalifico = viajeMapeado.calificacionAlPasajero != null
-                }
-        }
 
+    // 2. PASAJERO Y CONDUCTOR: ESCUCHAN UN VIAJE EN ESPECÍFICO
+    fun escucharViajeActual(viajeId: String? = null) {
+        val id = viajeId ?: return
+        listenerViajeActual?.remove()
+        listenerViajeActual = db.collection("viajes").document(id)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
+                val viajeMapeado = mapearDocumentoAViaje(snapshot)
+                viajeActual = viajeMapeado
+                conductorCalifico = viajeMapeado.calificacionAlPasajero != null
+            }
+    }
 
-    // 3. CONDUCTOR: ESCUCHA SOLO SOLICITUDES PENDIENTES VÁLIDAS Y ORDENADAS
     fun escucharViajesDisponibles() {
         listenerViajesPendientes?.remove()
         listenerViajesPendientes = db.collection("viajes")
@@ -225,6 +228,7 @@ class TaxiViewModel : ViewModel() {
                 viajesDisponiblesParaConductor.addAll(validos)
             }
     }
+
     // 4. CONDUCTOR: ACEPTA EL VIAJE
     fun aceptarViajeComoConductor(viajeId: String) {
         val uid = auth.currentUser?.uid ?: "conductor_demo"
@@ -247,7 +251,8 @@ class TaxiViewModel : ViewModel() {
         val id = viajeId ?: viajeActual?.id ?: return
         db.collection("viajes").document(id).update("estado", "en_camino")
     }
-    // 6. CONDUCTOR: RECHAZA EL VIAJE EN FIRESTORE PARA QUE NO VUELVA A APARECER
+
+    // 6. CONDUCTOR: RECHAZA EL VIAJE EN FIRESTORE
     fun rechazarViajeActual(viajeId: String? = null) {
         val id = viajeId ?: viajeActual?.id ?: viajesDisponiblesParaConductor.firstOrNull()?.id
         if (id != null) {
@@ -306,10 +311,6 @@ class TaxiViewModel : ViewModel() {
                 }
             }
     }
-
-    // =========================================================================
-    // 🔐 AUTENTICACIÓN CON FIREBASE AUTH + FIRESTORE
-    // =========================================================================
 
     fun autenticarPorCorreo(
         correo: String,
@@ -420,46 +421,150 @@ class TaxiViewModel : ViewModel() {
         listenerViajesPendientes?.remove()
     }
 
-    // =========================================================================
-    // 🛠️ GESTIÓN DE CONDUCTORES, REPORTES Y PREFERENCIAS
-    // =========================================================================
+    fun escucharConductores() {
+        listenerConductores?.remove()
+        listenerConductores = db.collection("conductores")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                if (snapshot.isEmpty) {
+                    val base = hashMapOf(
+                        "nombre" to "Carlos Hernández",
+                        "modeloAuto" to "Nissan Versa Blanco",
+                        "placas" to "A-432-LBC",
+                        "telefono" to "447 102 3344",
+                        "calificacion" to 4.9,
+                        "viajesCompletados" to 148,
+                        "activo" to true,
+                        "observacionesAdmin" to "Documentación en regla",
+                        "coautores" to listOf("Equipo Taxi Seguro")
+                    )
+                    db.collection("conductores").document("C-01").set(base)
+                    return@addSnapshotListener
+                }
 
-    fun registrarNuevoConductor(nombre: String, modeloAuto: String, placas: String, telefono: String) {
+                listaConductores.clear()
+                for (doc in snapshot.documents) {
+                    @Suppress("UNCHECKED_CAST")
+                    val listaCoautores = doc.get("coautores") as? List<String> ?: emptyList()
+                    listaConductores.add(
+                        Conductor(
+                            id = doc.id,
+                            nombre = doc.getString("nombre") ?: "Conductor",
+                            modeloAuto = doc.getString("modeloAuto") ?: "Unidad Taxi",
+                            placas = doc.getString("placas") ?: "S/P",
+                            telefono = doc.getString("telefono") ?: "",
+                            calificacion = doc.getDouble("calificacion") ?: 5.0,
+                            viajesCompletados = doc.getLong("viajesCompletados")?.toInt() ?: 0,
+                            activo = doc.getBoolean("activo") ?: true,
+                            observacionesAdmin = doc.getString("observacionesAdmin") ?: "Documentación en regla",
+                            coautores = listaCoautores
+                        )
+                    )
+                }
+            }
+    }
+
+    fun registrarNuevoConductor(
+        nombre: String,
+        modeloAuto: String,
+        placas: String,
+        telefono: String,
+        coautoresTexto: String = ""
+    ) {
         if (nombre.isBlank() || modeloAuto.isBlank() || placas.isBlank()) return
-        val nuevo = Conductor(
-            id = "C-0${listaConductores.size + 1}",
-            nombre = nombre.trim(),
-            modeloAuto = modeloAuto.trim(),
-            placas = placas.trim().uppercase(),
-            telefono = telefono.trim(),
-            calificacion = 5.0,
-            viajesCompletados = 0,
-            activo = true
+        val nuevoId = "C-0${listaConductores.size + 1}-${(10..99).random()}"
+        val coautoresLista = coautoresTexto
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+
+        val data = hashMapOf(
+            "nombre" to nombre.trim(),
+            "modeloAuto" to modeloAuto.trim(),
+            "placas" to placas.trim().uppercase(),
+            "telefono" to telefono.trim(),
+            "calificacion" to 5.0,
+            "viajesCompletados" to 0,
+            "activo" to true,
+            "observacionesAdmin" to "Documentación en regla",
+            "coautores" to coautoresLista
         )
-        listaConductores.add(nuevo)
+        db.collection("conductores").document(nuevoId).set(data)
     }
 
     fun alternarEstadoConductor(idConductor: String) {
-        val index = listaConductores.indexOfFirst { it.id == idConductor }
-        if (index != -1) {
-            val actual = listaConductores[index]
-            listaConductores[index] = actual.copy(activo = !actual.activo)
-        }
+        val actual = listaConductores.find { it.id == idConductor } ?: return
+        db.collection("conductores").document(idConductor)
+            .update("activo", !actual.activo)
     }
 
     fun actualizarObservacionConductor(idConductor: String, nuevaNota: String) {
-        val index = listaConductores.indexOfFirst { it.id == idConductor }
-        if (index != -1) {
-            listaConductores[index] = listaConductores[index].copy(observacionesAdmin = nuevaNota)
-        }
+        db.collection("conductores").document(idConductor)
+            .update("observacionesAdmin", nuevaNota)
+    }
+
+    // =========================================================================
+    // 🚨 REPORTES, SOS Y MENSAJES RÁPIDOS EN TIEMPO REAL 🚨
+    // =========================================================================
+
+    fun escucharReportes() {
+        listenerReportes?.remove()
+        listenerReportes = db.collection("reportes")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                val ordenados = snapshot.documents
+                    .map { doc -> doc to (doc.getLong("timestamp") ?: 0L) }
+                    .sortedByDescending { it.second }
+                    .map { (doc, _) ->
+                        ReporteProblema(
+                            folio = doc.id,
+                            correoPasajero = doc.getString("correoPasajero") ?: "",
+                            motivo = doc.getString("motivo") ?: "Reporte",
+                            conductorInvolucrado = doc.getString("conductorInvolucrado") ?: "Unidad Taxi Seguro",
+                            descripcion = doc.getString("descripcion") ?: "",
+                            atendidoPorAdmin = doc.getBoolean("atendidoPorAdmin") ?: false
+                        )
+                    }
+                listaReportes.clear()
+                listaReportes.addAll(ordenados)
+            }
+    }
+
+    fun enviarReporteProblema(motivo: String, conductor: String, desc: String) {
+        val folio = "REP-${(100..999).random()}"
+        val data = hashMapOf(
+            "correoPasajero" to usuarioActualCorreo,
+            "motivo" to motivo,
+            "conductorInvolucrado" to conductor.ifBlank { viajeActual?.conductorNombre ?: "Unidad Taxi Seguro" },
+            "descripcion" to desc,
+            "atendidoPorAdmin" to false,
+            "timestamp" to System.currentTimeMillis()
+        )
+        db.collection("reportes").document(folio).set(data)
     }
 
     fun marcarReporteComoAtendido(folio: String) {
-        val index = listaReportes.indexOfFirst { it.folio == folio }
-        if (index != -1) {
-            val actual = listaReportes[index]
-            listaReportes[index] = actual.copy(atendidoPorAdmin = !actual.atendidoPorAdmin)
+        val actual = listaReportes.find { it.folio == folio } ?: return
+        db.collection("reportes").document(folio)
+            .update("atendidoPorAdmin", !actual.atendidoPorAdmin)
+    }
+
+    fun activarAlertaSOS(activa: Boolean = true) {
+        val id = viajeActual?.id ?: return
+        db.collection("viajes").document(id).update("alertaSOS", activa)
+        if (activa) {
+            enviarReporteProblema(
+                motivo = "🚨 ALERTA SOS EN VIVO",
+                conductor = viajeActual?.conductorNombre ?: "Unidad en curso",
+                desc = "El pasajero activó el botón de pánico durante el trayecto hacia ${viajeActual?.destino ?: "Maravatío"}."
+            )
         }
+    }
+
+    fun enviarMensajeRapido(texto: String) {
+        val id = viajeActual?.id ?: return
+        val remitente = if (rolActual == RolUsuario.CONDUCTOR) "Conductor" else "Pasajero"
+        db.collection("viajes").document(id).update("mensajeRapido", "$remitente: $texto")
     }
 
     fun actualizarLugaresFavoritos(nuevaCasa: String, nuevoTrabajo: String) {
@@ -505,22 +610,6 @@ class TaxiViewModel : ViewModel() {
         tarjetasGuardadas.removeAll { it.id == idTarjeta }
     }
 
-    fun enviarReporteProblema(motivo: String, conductor: String, desc: String) {
-        listaReportes.add(
-            ReporteProblema(
-                folio = "REP-${(100..999).random()}",
-                correoPasajero = usuarioActualCorreo,
-                motivo = motivo,
-                conductorInvolucrado = conductor,
-                descripcion = desc
-            )
-        )
-    }
-
-    // =========================================================================
-    // 🧪 CUENTAS DE PRUEBA Y DETECCIÓN DE ROL
-    // =========================================================================
-
     fun detectarRolPorCorreo(correo: String): RolUsuario {
         return when {
             correo.contains("conductor", ignoreCase = true) -> RolUsuario.CONDUCTOR
@@ -560,5 +649,7 @@ class TaxiViewModel : ViewModel() {
         listenerViajeActual?.remove()
         listenerViajesPendientes?.remove()
         listenerHistorial?.remove()
+        listenerConductores?.remove()
+        listenerReportes?.remove()
     }
 }

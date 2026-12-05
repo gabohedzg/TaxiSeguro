@@ -4,7 +4,7 @@
     <selectionStates>
       <SelectionState runConfigName="app">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-04T04:53:19.826877800Z">
+        <DropdownSelection timestamp="2026-12-05T02:34:50.041907400Z">
           <Target type="DEFAULT_BOOT">
             <handle>
               <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\THUNDERROBOT 919MT\.android\avd\Medium_Phone.avd" />
