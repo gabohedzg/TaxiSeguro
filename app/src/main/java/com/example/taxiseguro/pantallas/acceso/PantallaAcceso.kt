@@ -1,5 +1,7 @@
 package com.example.taxiseguro.pantallas.acceso
 
+import android.content.Intent
+import android.net.Uri
 import android.util.Patterns
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -14,15 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,6 +26,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -40,6 +35,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +46,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.taxiseguro.R
 import com.example.taxiseguro.componentes.clickConRebote
 import com.example.taxiseguro.logica.TaxiViewModel
@@ -60,6 +58,12 @@ enum class RolUsuario(val titulo: String, val subtitulo: String, val icono: Imag
     PASAJERO("Pasajero", "Solicitar viajes", Icons.Default.Person),
     CONDUCTOR("Conductor", "Aceptar rutas", Icons.Default.DirectionsCar),
     ADMIN("Admin", "Gestión y control", Icons.Default.AdminPanelSettings)
+}
+
+private enum class SeccionEmpresaModal {
+    NOSOTROS,
+    MISION_VISION,
+    CONTACTO
 }
 
 private class OndaToque(
@@ -82,6 +86,10 @@ fun PantallaAcceso(
     var contrasena by remember { mutableStateOf(cuentaDefectoInicial.contrasena) }
     var mostrarContrasena by remember { mutableStateOf(false) }
     var mensajeError by remember { mutableStateOf<String?>(null) }
+
+    // Menú y cuadro modal independiente para cada apartado
+    var mostrarMenuEmpresa by remember { mutableStateOf(false) }
+    var seccionEmpresaActiva by remember { mutableStateOf<SeccionEmpresaModal?>(null) }
 
     val correoValido = correo.contains("@") && correo.contains(".")
 
@@ -173,7 +181,7 @@ fun PantallaAcceso(
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Barra superior: EcoApp a la izquierda e Idioma a la derecha
+            // Barra superior: EcoApp a la izquierda | Menú Empresa (3 cuadros separados) e Idioma a la derecha
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -198,26 +206,118 @@ fun PantallaAcceso(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(1.dp, AmarilloPrincipal.copy(alpha = 0.7f), CircleShape)
-                        .clickable { taxiViewModel.cambiarIdioma() },
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Language,
-                        contentDescription = "Idioma",
-                        tint = AmarilloPrincipal,
-                        modifier = Modifier.size(21.dp)
-                    )
+                    Box {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .border(1.dp, AmarilloPrincipal.copy(alpha = 0.7f), CircleShape)
+                                .clickConRebote(escalaPresionado = 0.92f) {
+                                    mostrarMenuEmpresa = true
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Business,
+                                contentDescription = "Información de la empresa",
+                                tint = AmarilloPrincipal,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = mostrarMenuEmpresa,
+                            onDismissRequest = { mostrarMenuEmpresa = false },
+                            modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                        ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = taxiViewModel.tr("Nosotros"),
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.LocalTaxi,
+                                        contentDescription = null,
+                                        tint = AmarilloPrincipal
+                                    )
+                                },
+                                onClick = {
+                                    mostrarMenuEmpresa = false
+                                    seccionEmpresaActiva = SeccionEmpresaModal.NOSOTROS
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = taxiViewModel.tr("Misión, Visión y Valores"),
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Visibility,
+                                        contentDescription = null,
+                                        tint = AmarilloPrincipal
+                                    )
+                                },
+                                onClick = {
+                                    mostrarMenuEmpresa = false
+                                    seccionEmpresaActiva = SeccionEmpresaModal.MISION_VISION
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = taxiViewModel.tr("Contacto (WhatsApp)"),
+                                        fontFamily = Montserrat,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                leadingIcon = {
+                                    IconoLogoWhatsApp(tamano = 22.dp)
+                                },
+                                onClick = {
+                                    mostrarMenuEmpresa = false
+                                    seccionEmpresaActiva = SeccionEmpresaModal.CONTACTO
+                                }
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, AmarilloPrincipal.copy(alpha = 0.7f), CircleShape)
+                            .clickable { taxiViewModel.cambiarIdioma() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Language,
+                            contentDescription = "Idioma",
+                            tint = AmarilloPrincipal,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Logo animado con proporcion mas ligera
+            // Logo animado
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(156.dp)
@@ -412,7 +512,6 @@ fun PantallaAcceso(
                     )
                 )
 
-                // Selector de Rol para el Registro
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = taxiViewModel.tr("¿Qué tipo de cuenta deseas crear?"),
@@ -428,7 +527,6 @@ fun PantallaAcceso(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    // Solo mostramos Pasajero y Conductor, el Admin no se registra solo
                     val rolesDisponibles = listOf(RolUsuario.PASAJERO, RolUsuario.CONDUCTOR)
                     rolesDisponibles.forEach { rol ->
                         val isSelected = rolSeleccionado == rol
@@ -580,7 +678,6 @@ fun PantallaAcceso(
                 )
             )
 
-            // Alternador de correo
             if (!modoRegistro) {
                 Spacer(modifier = Modifier.height(10.dp))
                 val cuentasRapidas = listOf(
@@ -639,10 +736,8 @@ fun PantallaAcceso(
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            // BOTÓN CON LAS VALIDACIONES ACTUALIZADAS
             Button(
                 onClick = {
-                    // 1. Validar campos vacíos
                     if (correo.isBlank() || contrasena.isBlank()) {
                         mensajeError = taxiViewModel.tr("Por favor, llena todos los campos.")
                         return@Button
@@ -653,19 +748,16 @@ fun PantallaAcceso(
                         return@Button
                     }
 
-                    // 2. Validar formato de correo
                     if (!Patterns.EMAIL_ADDRESS.matcher(correo.trim()).matches()) {
                         mensajeError = taxiViewModel.tr("El correo electrónico no es válido (ej. usuario@correo.com).")
                         return@Button
                     }
 
-                    // 3. Validar longitud de contraseña (mínimo 6 para Firebase)
                     if (contrasena.length < 6) {
                         mensajeError = taxiViewModel.tr("La contraseña debe tener al menos 6 caracteres.")
                         return@Button
                     }
 
-                    // Si todo está bien, limpiamos errores y procedemos con Firebase
                     mensajeError = null
 
                     if (modoRegistro) {
@@ -767,6 +859,16 @@ fun PantallaAcceso(
             }
         }
 
+        // 3 CUADROS CENTRADOS INDEPENDIENTES SEGÚN LA OPCIÓN ELEGIDA
+        seccionEmpresaActiva?.let { seccion ->
+            DialogoCuadroEmpresa(
+                seccion = seccion,
+                taxiViewModel = taxiViewModel,
+                alCambiarSeccion = { seccionEmpresaActiva = it },
+                alCerrar = { seccionEmpresaActiva = null }
+            )
+        }
+
         Canvas(modifier = Modifier.fillMaxSize()) {
             ondasActivas.forEach { onda ->
                 val p = onda.progreso.value
@@ -813,6 +915,462 @@ fun PantallaAcceso(
                         radius = (6f * opacidadCentro).dp.toPx(),
                         center = onda.centro
                     )
+                }
+            }
+        }
+    }
+}
+
+// =============================================================================
+// LOGO VECTORIAL ESTILO WHATSAPP (BURBUJA VERDE + AURICULAR TELEFÓNICO)
+// =============================================================================
+@Composable
+private fun IconoLogoWhatsApp(
+    tamano: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier
+) {
+    val verdeWhatsApp = Color(0xFF25D366)
+    Box(
+        modifier = modifier.size(tamano),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val radio = size.minDimension * 0.44f
+            val centro = Offset(size.width * 0.52f, size.height * 0.48f)
+
+            // Círculo principal verde WhatsApp
+            drawCircle(
+                color = verdeWhatsApp,
+                radius = radio,
+                center = centro
+            )
+
+            // Cola inferior izquierda de la burbuja de chat
+            val cola = Path().apply {
+                moveTo(centro.x - radio * 0.65f, centro.y + radio * 0.55f)
+                lineTo(size.width * 0.10f, size.height * 0.90f)
+                lineTo(centro.x - radio * 0.15f, centro.y + radio * 0.88f)
+                close()
+            }
+            drawPath(path = cola, color = verdeWhatsApp)
+        }
+
+        Icon(
+            imageVector = Icons.Default.Phone,
+            contentDescription = "WhatsApp",
+            tint = Color.White,
+            modifier = Modifier
+                .size(tamano * 0.52f)
+                .offset(x = (tamano * 0.02f), y = (-tamano * 0.02f))
+        )
+    }
+}
+
+// =============================================================================
+// DIÁLOGO CENTRAL INDEPENDIENTE PARA CADA APARTADO
+// =============================================================================
+@Composable
+private fun DialogoCuadroEmpresa(
+    seccion: SeccionEmpresaModal,
+    taxiViewModel: TaxiViewModel,
+    alCambiarSeccion: (SeccionEmpresaModal) -> Unit,
+    alCerrar: () -> Unit
+) {
+    val context = LocalContext.current
+    val verdeWhatsApp = Color(0xFF25D366)
+
+    val valores = listOf(
+        "Seguridad" to "Priorizamos la tranquilidad de pasajeros y conductores en cada trayecto mediante códigos de verificación y trazabilidad visual del viaje.",
+        "Transparencia" to "Promovemos reglas claras en tarifas, rutas y ganancias, asignando el 90% del ingreso al conductor y el 10% a la operación de la plataforma.",
+        "Compromiso local" to "Diseñamos pensando en el contexto, las calles y las dinámicas cotidianas de Maravatío, Michoacán.",
+        "Usabilidad" to "Apostamos por interfaces intuitivas, rápidas y de alto contraste que faciliten su uso en el día a día.",
+        "Responsabilidad" to "Actuamos con ética, orden y enfoque de mejora continua tanto en el desarrollo del software como en el servicio a la comunidad."
+    )
+
+    Dialog(
+        onDismissRequest = alCerrar,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp)
+                .shadow(
+                    elevation = 20.dp,
+                    shape = RoundedCornerShape(24.dp),
+                    ambientColor = if (seccion == SeccionEmpresaModal.CONTACTO) verdeWhatsApp.copy(alpha = 0.35f) else AmarilloPrincipal.copy(alpha = 0.35f),
+                    spotColor = if (seccion == SeccionEmpresaModal.CONTACTO) verdeWhatsApp else AmarilloPrincipal
+                )
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 1.5.dp,
+                    color = if (seccion == SeccionEmpresaModal.CONTACTO) verdeWhatsApp else AmarilloPrincipal,
+                    shape = RoundedCornerShape(24.dp)
+                )
+                .padding(20.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Cabecera del cuadro central con botón cerrar
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = when (seccion) {
+                            SeccionEmpresaModal.NOSOTROS -> taxiViewModel.tr("Nosotros")
+                            SeccionEmpresaModal.MISION_VISION -> taxiViewModel.tr("Identidad y Valores")
+                            SeccionEmpresaModal.CONTACTO -> taxiViewModel.tr("Contacto Directo")
+                        },
+                        fontFamily = Montserrat,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp,
+                        color = if (seccion == SeccionEmpresaModal.CONTACTO) verdeWhatsApp else AmarilloPrincipal
+                    )
+
+                    IconButton(
+                        onClick = alCerrar,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Cerrar",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                when (seccion) {
+                    // CUADRO 1: NOSOTROS
+                    SeccionEmpresaModal.NOSOTROS -> {
+                        Box(
+                            modifier = Modifier
+                                .size(58.dp)
+                                .clip(CircleShape)
+                                .background(AmarilloPrincipal.copy(alpha = 0.16f))
+                                .border(1.5.dp, AmarilloPrincipal, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.LocalTaxi,
+                                contentDescription = null,
+                                tint = AmarilloPrincipal,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = "Taxi Seguro • Maravatío",
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text(
+                            text = "Taxi Seguro es una aplicación móvil de transporte diseñada específicamente para modernizar y facilitar el servicio de taxis locales en Maravatío, Michoacán. La plataforma conecta de forma rápida y directa a los usuarios con conductores locales previamente registrados y verificados, ofreciendo una alternativa de movilidad segura, eficiente y confiable a través de una interfaz intuitiva y fácil de usar.",
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 13.5.sp,
+                            lineHeight = 20.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Justify
+                        )
+                    }
+
+                    // CUADRO 2: MISIÓN, VISIÓN Y VALORES
+                    SeccionEmpresaModal.MISION_VISION -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .padding(12.dp)
+                            ) {
+                                Text(
+                                    text = "Misión",
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 15.sp,
+                                    color = AmarilloPrincipal
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Brindar un servicio de transporte seguro, eficiente y accesible para los habitantes de Maravatío mediante una plataforma tecnológica que conecte de manera confiable a pasajeros con taxistas locales. Buscamos mejorar la movilidad urbana, apoyar la economía de los conductores de la región y garantizar la tranquilidad de todos nuestros usuarios en cada viaje.",
+                                    fontFamily = Montserrat,
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 18.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .padding(12.dp)
+                            ) {
+                                Text(
+                                    text = "Visión",
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 15.sp,
+                                    color = AmarilloPrincipal
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Convertirnos en la aplicación líder de movilidad en Maravatío y sus alrededores, siendo reconocidos por nuestra innovación, compromiso con la seguridad ciudadana y la mejora continua del ecosistema de transporte local. Aspiramos a establecer un nuevo estándar de calidad en el servicio de taxis en Michoacán.",
+                                    fontFamily = Montserrat,
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 18.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+
+                            Text(
+                                text = "Nuestros Valores",
+                                fontFamily = Montserrat,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp,
+                                color = AmarilloPrincipal
+                            )
+
+                            valores.forEach { (titulo, desc) ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 6.dp)
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(AmarilloPrincipal)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = titulo,
+                                            fontFamily = Montserrat,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = desc,
+                                            fontFamily = Montserrat,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // CUADRO 3: CONTACTO EXCLUSIVO CON LOGO GRANDE DE WHATSAPP Y MARCACIÓN
+                    SeccionEmpresaModal.CONTACTO -> {
+                        IconoLogoWhatsApp(tamano = 76.dp)
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text(
+                            text = "Atención Oficial Taxi Seguro",
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Text(
+                            text = "Maravatío de Ocampo, Michoacán",
+                            fontFamily = Montserrat,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Botón 1: Abrir chat de WhatsApp directo
+                        Button(
+                            onClick = {
+                                runCatching {
+                                    val urlWhatsApp = "https://wa.me/524427883500?text=Hola%20Taxi%20Seguro,%20me%20gustar%C3%ADa%20solicitar%20informaci%C3%B3n."
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(urlWhatsApp)))
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = verdeWhatsApp,
+                                contentColor = Color.White
+                            )
+                        ) {
+                            IconoLogoWhatsApp(tamano = 24.dp)
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "WhatsApp: 442 788 3500",
+                                fontFamily = Montserrat,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 14.sp
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Botón 2: Llamar / Marcar directamente al teléfono
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    val intentMarcar = Intent(Intent.ACTION_DIAL, Uri.parse("tel:4427883500"))
+                                    context.startActivity(intentMarcar)
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.2.dp, verdeWhatsApp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PhoneInTalk,
+                                contentDescription = "Llamar",
+                                tint = verdeWhatsApp,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Llamar al 442 788 3500",
+                                fontFamily = Montserrat,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.5.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Botón 3: Correo oficial
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable {
+                                    runCatching {
+                                        val intentCorreo = Intent(Intent.ACTION_SENDTO).apply {
+                                            data = Uri.parse("mailto:taxiSeguro@gmail.com")
+                                        }
+                                        context.startActivity(intentCorreo)
+                                    }
+                                }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Email,
+                                contentDescription = "Correo",
+                                tint = AmarilloPrincipal,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Correo electrónico",
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "taxiSeguro@gmail.com",
+                                    fontFamily = Montserrat,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Default.OpenInNew,
+                                contentDescription = null,
+                                tint = AmarilloPrincipal,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Selector rápido inferior para cambiar entre los 3 cuadros sin cerrar
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val pestanas = listOf(
+                        SeccionEmpresaModal.NOSOTROS to "Nosotros",
+                        SeccionEmpresaModal.MISION_VISION to "Misión/Visión",
+                        SeccionEmpresaModal.CONTACTO to "Contacto"
+                    )
+                    pestanas.forEach { (item, etiqueta) ->
+                        val activo = seccion == item
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    if (activo) {
+                                        if (item == SeccionEmpresaModal.CONTACTO) verdeWhatsApp else AmarilloPrincipal
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant
+                                    }
+                                )
+                                .clickable { alCambiarSeccion(item) }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = etiqueta,
+                                fontFamily = Montserrat,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = if (activo) {
+                                    if (item == SeccionEmpresaModal.CONTACTO) Color.White else Color.Black
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
         }
